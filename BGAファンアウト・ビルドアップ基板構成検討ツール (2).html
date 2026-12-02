@@ -1,0 +1,3519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BGA Fanout & HDI Feasibility Studio Pro | 16層・ビルドアップ基板 引き出し限界検討ツール</title>
+  <style>
+    :root {
+      --bg-app: #090c12;
+      --bg-panel: #111622;
+      --bg-card: #161d2c;
+      --bg-input: #0c1018;
+      --bg-hover: #1e273b;
+      --border: #263147;
+      --border-light: #354463;
+      --text-main: #e2e8f0;
+      --text-muted: #8b9bb4;
+      --text-dim: #5c6b84;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --cyan: #06b6d4;
+      --purple: #8b5cf6;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-app); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+    /* Header */
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #ef4444, #f59e0b, #3b82f6);
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-icon-inner {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-app);
+      border-radius: 5px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      padding: 3px;
+    }
+
+    .brand-icon-inner span {
+      border-radius: 50%;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-pro {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    select, input[type="number"] {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 5px;
+      padding: 4px 7px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    select { font-family: var(--font-sans); }
+    select:focus, input[type="number"]:focus { border-color: var(--accent); }
+
+    button, .btn-label {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 5px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    button:hover, .btn-label:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-light);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--success);
+      border-color: #059669;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+    }
+    .btn-primary:hover { background: #059669; }
+
+    .btn-accent {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: rgba(59, 130, 246, 0.5);
+      color: #93c5fd;
+    }
+    .btn-accent:hover { background: rgba(59, 130, 246, 0.32); }
+
+    .btn-purple {
+      background: rgba(139, 92, 246, 0.2);
+      border-color: rgba(139, 92, 246, 0.5);
+      color: #c4b5fd;
+    }
+    .btn-purple:hover { background: rgba(139, 92, 246, 0.32); }
+
+    .btn-danger-outline:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    aside {
+      width: 345px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 10px;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    aside.right-panel {
+      width: 340px;
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 10px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-main);
+      cursor: pointer;
+      margin-top: 5px;
+    }
+
+    .check-row input[type="checkbox"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Layer Stackup List */
+    .layer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 7px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .btn-xs {
+      padding: 2px 6px;
+      font-size: 10px;
+      border-radius: 4px;
+    }
+
+    .layer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 295px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .layer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      background: var(--bg-input);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .layer-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .layer-item.active {
+      background: #1a253b;
+      border-color: var(--accent);
+    }
+
+    .layer-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .layer-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .layer-name {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .zone-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .zone-bu { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .zone-core { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .zone-any { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.4); }
+
+    .role-select {
+      padding: 2px 4px;
+      font-size: 10px;
+      border-radius: 4px;
+      font-weight: 600;
+      width: 84px;
+    }
+    .role-SIG_ONLY { color: #34d399; border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.1); }
+    .role-SIG_PRIO { color: #60a5fa; border-color: rgba(59, 130, 246, 0.45); background: rgba(59, 130, 246, 0.1); }
+    .role-PWR_GND  { color: #f87171; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1); }
+
+    .layer-stat {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      width: 32px;
+      text-align: right;
+      color: var(--text-muted);
+    }
+
+    .vis-btn {
+      padding: 2px 5px;
+      font-size: 10px;
+      background: transparent;
+      border: 1px solid transparent;
+    }
+    .vis-btn.off { opacity: 0.35; }
+
+    /* Center Canvas Area */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #06080d;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-overlay-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .floating-bar {
+      background: rgba(17, 22, 34, 0.92);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+
+    .tool-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .attr-btn.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 1px #fff;
+    }
+
+    #canvasWrapper {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Tooltip on Canvas */
+    #viaTooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(12, 16, 24, 0.95);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #f8fafc;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+      z-index: 25;
+      display: none;
+      line-height: 1.45;
+      max-width: 260px;
+    }
+
+    /* Progress Overlay during Multi-pass optimization */
+    #routingProgressOverlay {
+      position: absolute;
+      bottom: 38px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(17, 22, 34, 0.96);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 14px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 30;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(59, 130, 246, 0.3);
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .status-bar {
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 4px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .scale-bar {
+      display: inline-block;
+      height: 6px;
+      border-bottom: 2px solid #cbd5e1;
+      border-left: 1px solid #cbd5e1;
+      border-right: 1px solid #cbd5e1;
+      width: 50px;
+    }
+
+    /* Right Sidebar Metrics */
+    .metric-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px;
+      text-align: center;
+    }
+    .metric-label { font-size: 9px; color: var(--text-muted); }
+    .metric-val { font-family: var(--font-mono); font-size: 13px; font-weight: 700; margin-top: 2px; }
+
+    .c-ok { color: var(--success); }
+    .c-warn { color: var(--warning); }
+    .c-err { color: var(--danger); }
+    .c-info { color: #60a5fa; }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 6px 0 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      transition: width 0.25s ease;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(38, 49, 71, 0.5);
+      font-size: 11px;
+    }
+    .stat-row:last-child { border-bottom: none; }
+
+    .advice-item {
+      padding: 7px 8px;
+      border-radius: 5px;
+      border: 1px solid;
+      font-size: 11px;
+      line-height: 1.45;
+      margin-top: 6px;
+    }
+    .adv-ok { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+    .adv-warn { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.4); color: #fde68a; }
+    .adv-err { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: #fecaca; }
+    .adv-info { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.4); color: #bfdbfe; }
+
+    .scroll-list {
+      max-height: 145px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10px;
+    }
+
+    .layer-break-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 6px;
+      background: var(--bg-input);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+    }
+
+    /* Modal for Feasibility Advisor */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 13, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+    }
+
+    .modal-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    table.feas-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+    table.feas-table th, table.feas-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    table.feas-table th {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+    }
+    table.feas-table tr.feasible-row {
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    /* Toast */
+    #toastContainer {
+      position: fixed;
+      bottom: 36px;
+      right: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 60;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 11px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+      transition: opacity 0.25s;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace { flex-direction: column; overflow-y: auto; }
+      aside, aside.right-panel { width: 100%; max-height: 360px; border-right: none; border-left: none; border-bottom: 1px solid var(--border); }
+      main { min-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- トップヘッダー -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <div class="brand-icon-inner">
+          <span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span>
+          <span style="background:#06b6d4"></span><span style="background:#8b5cf6"></span><span style="background:#3b82f6"></span>
+          <span style="background:#ec4899"></span><span style="background:#a3e635"></span><span style="background:#fb923c"></span>
+        </div>
+      </div>
+      <div>
+        <div class="brand-title">
+          <span>BGA Fanout &amp; HDI Feasibility Studio</span>
+          <span class="badge-pro">16L / Build-Up / Multi-Pass</span>
+        </div>
+        <div class="brand-sub">ビルドアップ基板（スタガード/スタックド）・コア層BVH・マルチパス再配線による引き出し限界検証ツール</div>
+      </div>
+    </div>
+
+    <div class="toolbar-group">
+      <select id="presetSelect" title="基板・BGA設計テンプレート">
+        <option value="std_08_12x12">0.8mm 12x12 | 貫通4層 (標準ドッグボーン)</option>
+        <option value="hdi_1n1_8L_16x16">0.65mm 16x16 | 8層 1+6+1 (スタガードμVia)</option>
+        <option value="hdi_2n2_10L_18x18">0.5mm 18x18 | 10層 2+6+2 (スタガードHDI)</option>
+        <option value="hdi_3n3_12L_20x20">0.5mm 20x20 | 12層 3+6+3 (高密度SoC)</option>
+        <option value="any_16L_22x22">0.4mm 22x22 | 16層 全層IVH (狭ピッチ限界検討)</option>
+      </select>
+      <button id="btnLoadPreset">読込</button>
+
+      <div class="divider-v"></div>
+
+      <div style="display:flex;align-items:center;gap:4px;" title="Rip-Up & Re-Route 最大リトライ試行回数">
+        <span style="font-size:10px;color:var(--text-muted);">リトライ:</span>
+        <input type="number" id="inpRetryPasses" min="1" max="50" value="12" style="width:46px;padding:3px 5px;">
+        <span style="font-size:10px;color:var(--text-muted);">回</span>
+      </div>
+
+      <button id="btnAutoFanout" class="btn-primary">
+        <span>&#9889; 最大脱出ファンアウト実行</span>
+      </button>
+
+      <button id="btnFeasibilityScan" class="btn-purple" title="4層〜16層・貫通/HDI/スタック条件を総当たり検証し、100%配線可能な最小構成を判定">
+        <span>&#128269; 最小基板構成診断</span>
+      </button>
+
+      <button id="btnClearRoutes" class="btn-danger-outline">クリア</button>
+
+      <div class="divider-v"></div>
+
+      <button id="btnExportJSON" title="JSON保存">JSON</button>
+      <label class="btn-label" title="JSON読込">
+        <span>読込</span>
+        <input type="file" id="inputImportJSON" accept=".json" style="display:none;">
+      </label>
+      <button id="btnExportSVG" class="btn-accent" title="ベクターSVG保存">SVG</button>
+      <button id="btnExportPNG" class="btn-accent" title="PNG保存">PNG</button>
+      <button id="btnExportCSV" title="層構成＆脱出結果CSVレポート保存">CSV</button>
+    </div>
+  </header>
+
+  <!-- メインワークスペース -->
+  <div class="workspace">
+
+    <!-- 左サイドバー：パッケージ・基板構造・層別ロール管理 -->
+    <aside>
+      <!-- 1. BGAパッケージ配列 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot" style="background:#3b82f6"></span>1. BGAパッケージ配列</div>
+          <span id="badgeTotalBalls" class="badge-pro">144 balls</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>行数 (Rows: Y)</label>
+            <input type="number" id="inpRows" min="2" max="36" value="12">
+          </div>
+          <div class="field">
+            <label>列数 (Cols: X)</label>
+            <input type="number" id="inpCols" min="2" max="36" value="12">
+          </div>
+        </div>
+        <div class="field" style="margin-top:6px;">
+          <label>ボール配置パターン</label>
+          <select id="selArrayPattern">
+            <option value="full">フルグリッド (Full Matrix)</option>
+            <option value="peripheral3">ペリフェラル外周 3列 (Perimeter 3-Row)</option>
+            <option value="peripheral4">ペリフェラル外周 4列 (Perimeter 4-Row)</option>
+            <option value="depopCenter">中央サーマル/GND領域抜き (Depopulated)</option>
+          </select>
+        </div>
+        <label class="check-row">
+          <input type="checkbox" id="chkJedecSkip" checked>
+          <span>JEDEC準拠ラベル (I, O, Q, S, X, Z 除外)</span>
+        </label>
+      </div>
+
+      <!-- 2. ビルドアップ構造・ビア・デザインルール -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot" style="background:#f59e0b"></span>2. ビルドアップ構造 &amp; デザインルール</div>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">mm</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:6px;">
+          <div class="field">
+            <label>基板構造 (Stackup Type)</label>
+            <select id="selBuildUpType" style="color:#fcd34d;font-weight:600;">
+              <option value="TH">貫通スルーホール (TH)</option>
+              <option value="1+N+1">HDI 1+N+1 (表裏1層)</option>
+              <option value="2+N+2">HDI 2+N+2 (表裏2層)</option>
+              <option value="3+N+3">HDI 3+N+3 (表裏3層)</option>
+              <option value="ANY">全層IVH (Any-Layer)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ビルドアップビア積層</label>
+            <select id="selViaStackMode" style="color:#67e8f9;font-weight:600;">
+              <option value="STAGGERED">スタガード必須 (非スタック)</option>
+              <option value="STACKED">スタックドビア可 (フルスタック)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>ピンピッチ (Pitch)</label>
+            <input type="number" id="inpPitch" step="0.05" min="0.2" max="2.54" value="0.80">
+          </div>
+          <div class="field">
+            <label>BGAランド径 (Pad)</label>
+            <input type="number" id="inpPadDia" step="0.01" min="0.1" max="1.5" value="0.40">
+          </div>
+          <div class="field">
+            <label>最小配線幅 (Trace)</label>
+            <input type="number" id="inpTraceWidth" step="0.005" min="0.02" max="0.5" value="0.10">
+          </div>
+          <div class="field">
+            <label>最小クリアランス (Space)</label>
+            <input type="number" id="inpClearance" step="0.005" min="0.02" max="0.5" value="0.10">
+          </div>
+          <div class="field">
+            <label>コア/貫通ビア径 (Core BVH/TH)</label>
+            <input type="number" id="inpCoreViaDia" step="0.01" min="0.1" max="1.0" value="0.40">
+          </div>
+          <div class="field">
+            <label>マイクロビア径 (μVia)</label>
+            <input type="number" id="inpMicroViaDia" step="0.01" min="0.08" max="0.5" value="0.20">
+          </div>
+        </div>
+
+        <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">
+          <label class="check-row">
+            <input type="checkbox" id="chkVippo">
+            <span>VIPPO / パッド内マイクロビア (Via-in-Pad) 許可</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. 16層対応 レイヤーロール＆スタックアップ管理 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot" style="background:#10b981"></span>3. 層構成 &amp; 層別ロール設定</div>
+          <select id="selLayerCount" style="font-weight:700;color:#fff;">
+            <option value="2">2層 (2L)</option>
+            <option value="4" selected>4層 (4L)</option>
+            <option value="6">6層 (6L)</option>
+            <option value="8">8層 (8L)</option>
+            <option value="10">10層 (10L)</option>
+            <option value="12">12層 (12L)</option>
+            <option value="14">14層 (14L)</option>
+            <option value="16">16層 (16L)</option>
+          </select>
+        </div>
+
+        <div class="layer-controls">
+          <button id="btnShowAllLayers" class="btn-xs">全層ON</button>
+          <button id="btnShowSigLayers" class="btn-xs" style="color:#6ee7b7;">信号層のみ</button>
+          <button id="btnShowBuildupLayers" class="btn-xs" style="color:#fcd34d;">BU層</button>
+          <button id="btnShowCoreLayers" class="btn-xs" style="color:#cbd5e1;">コア層</button>
+          <label class="check-row" style="margin-top:0;margin-left:auto;font-size:10px;">
+            <input type="checkbox" id="chkSoloLayer">
+            <span>単独(Solo)</span>
+          </label>
+        </div>
+
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:5px;display:flex;justify-content:space-between;">
+          <span>層 / 領域区分</span>
+          <span>層ロール (信号のみ / 優先 / 電源GND)</span>
+        </div>
+
+        <div id="layerListContainer" class="layer-list">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- 中央CADキャンバス -->
+    <main>
+      <div class="canvas-overlay-top">
+        <!-- 操作モード -->
+        <div class="floating-bar">
+          <button data-tool="select" class="tool-btn active">選択 / ビア検査</button>
+          <button data-tool="route" class="tool-btn">手動配線 (45°)</button>
+          <button data-tool="pinType" class="tool-btn">ピン属性変更</button>
+        </div>
+
+        <!-- サブツール（ピン属性） -->
+        <div id="subToolPinAttr" class="floating-bar" style="display:none;">
+          <span style="font-size:10px;color:var(--text-muted);padding:0 4px;">クリック割当:</span>
+          <button data-attr="SIGNAL" class="attr-btn active" style="color:#6ee7b7;">信号(SIG)</button>
+          <button data-attr="VCC" class="attr-btn" style="color:#fda4af;">電源(VCC)</button>
+          <button data-attr="GND" class="attr-btn" style="color:#7dd3fc;">GND</button>
+          <button data-attr="NC" class="attr-btn" style="color:#9ca3af;">NC</button>
+        </div>
+
+        <!-- サブツール（手動配線ガイド） -->
+        <div id="subToolRouteHelp" class="floating-bar" style="display:none;border-color:rgba(245,158,11,0.5);color:#fde68a;font-size:10px;padding:4px 8px;">
+          左クリック: 頂点 | ダブルクリック/右クリック: ビア配置＆次信号層へ | Esc: 終了
+        </div>
+
+        <!-- 表示オプション -->
+        <div class="floating-bar">
+          <button id="btnZoomIn" title="ズームイン">+</button>
+          <button id="btnZoomOut" title="ズームアウト">-</button>
+          <button id="btnResetView" title="全体フィット">FIT</button>
+          <div class="divider-v"></div>
+          <label class="check-row" style="margin:0;padding:0 4px;font-size:10px;">
+            <input type="checkbox" id="chkShowClearance" checked>
+            <span>DRC枠</span>
+          </label>
+          <label class="check-row" style="margin:0;padding:0 4px;font-size:10px;">
+            <input type="checkbox" id="chkShowBoundary" checked>
+            <span>脱出境界</span>
+          </label>
+          <label class="check-row" style="margin:0;padding:0 4px;font-size:10px;" title="全層のビアを透過表示するか、アクティブ層に関係するビアを強調するか">
+            <input type="checkbox" id="chkShowAllVias" checked>
+            <span>全ビア表示</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="canvasWrapper">
+        <canvas id="cadCanvas"></canvas>
+        <div id="viaTooltip"></div>
+      </div>
+
+      <div id="routingProgressOverlay">
+        <div class="spinner"></div>
+        <span id="routingProgressText">マルチパス再配線探索中... Pass 1 / 12</span>
+      </div>
+
+      <div class="status-bar">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span id="statusCoord">X: 0.00 mm, Y: 0.00 mm</span>
+          <span id="statusHoverPin" style="color:#60a5fa;">Pin: --</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span id="statusLayerDot" class="dot" style="background:#ff4d4f;"></span>
+            <span id="statusLayerName">L1 (Top)</span>
+          </span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span>左ドラッグ: パン | ホイール: ズーム | ホバー: ビア層スパン詳細</span>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <span id="scaleBarLine" class="scale-bar"></span>
+            <span id="scaleBarText">1.00 mm</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右サイドバー：DRC検証・基板構成診断・層別内訳 -->
+    <aside class="right-panel">
+
+      <!-- 1. DRC & 完全脱出検証 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">DRC &amp; 基板配線可否判定</div>
+          <span id="drcBadgeStatus" class="badge-pro" style="background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.5);">PASS</span>
+        </div>
+
+        <div class="grid-3">
+          <div class="metric-box">
+            <div class="metric-label">ショート件数</div>
+            <div id="metricShortCount" class="metric-val c-ok">0 件</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">間隔違反</div>
+            <div id="metricClearanceCount" class="metric-val c-ok">0 件</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">信号脱出率</div>
+            <div id="metricEscapeRate" class="metric-val c-info">100%</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:7px;">
+          <div class="metric-box" style="text-align:left;">
+            <div class="metric-label">パッド間隙間 / 通過レーン</div>
+            <div id="calcChannelInfo" style="font-family:var(--font-mono);font-size:11px;font-weight:700;margin-top:2px;">0.400mm / 1本</div>
+            <div id="calcCoreChannelInfo" style="font-size:9px;color:var(--text-muted);">コアBVH間: 1本</div>
+          </div>
+          <div class="metric-box" style="text-align:left;">
+            <div class="metric-label">探索リトライ最良結果</div>
+            <div id="calcBestPassInfo" style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:#60a5fa;margin-top:2px;">Pass 1 / 12</div>
+            <div id="calcStackSpanInfo" style="font-size:9px;color:var(--text-muted);">BU: 0層 / Core: 4層</div>
+          </div>
+        </div>
+
+        <div id="drcAdviceBox"></div>
+      </div>
+
+      <!-- 2. ピン別・脱出サマリー -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">ピン別・脱出進捗サマリー</div>
+          <span id="summaryCompletionText" style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:#34d399;">0 / 0</span>
+        </div>
+
+        <div class="progress-track">
+          <div id="summaryProgressBar" class="progress-fill" style="width:0%"></div>
+        </div>
+
+        <div class="stat-row"><span style="color:var(--text-muted);">総ボール数</span><span id="sumTotalPins" style="font-family:var(--font-mono);font-weight:700;">144</span></div>
+        <div class="stat-row"><span style="color:var(--text-muted);">要引き出し信号ピン</span><span id="sumSignalPins" style="font-family:var(--font-mono);color:#6ee7b7;font-weight:700;">112</span></div>
+        <div class="stat-row"><span style="color:var(--text-muted);">外周脱出完了済み</span><span id="sumRoutedPins" style="font-family:var(--font-mono);color:#60a5fa;font-weight:700;">0</span></div>
+        <div class="stat-row"><span style="color:var(--text-muted);">未引き出し残ピン</span><span id="sumUnroutedPins" style="font-family:var(--font-mono);color:#fbbf24;font-weight:700;">0</span></div>
+        <div class="stat-row"><span style="color:var(--text-muted);">電源(VCC) / GND (プレーン接続)</span><span id="sumPwrGndPins" style="font-family:var(--font-mono);">16 / 16</span></div>
+        <div class="stat-row"><span style="color:var(--text-muted);">未接続 (NC)</span><span id="sumNcPins" style="font-family:var(--font-mono);color:var(--text-dim);">0</span></div>
+
+        <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border);">
+          <div style="font-size:10px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">層別ロール &amp; 引き出し本数内訳</div>
+          <div id="layerBreakdownList" class="scroll-list"></div>
+        </div>
+      </div>
+
+      <!-- 3. 未脱出ピン原因 & DRC詳細 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">未脱出ピン診断 / DRC違反詳細</div>
+          <span id="drcErrorCountBadge" class="badge-pro">0</span>
+        </div>
+        <div id="drcViolationList" class="scroll-list">
+          <span style="color:var(--text-dim);font-style:italic;">問題はありません。</span>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- 最小基板構成診断モーダル -->
+  <div id="feasibilityModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#fff;">最小基板構成 自動診断レポート (Feasibility Scan)</div>
+          <div style="font-size:10px;color:var(--text-muted);">現在のBGA配列・デザインルールで100%ショートゼロ脱出が可能な基板スペックを自動探索しました</div>
+        </div>
+        <button id="btnCloseModal">閉じる</button>
+      </div>
+      <div class="modal-body">
+        <div id="feasibilitySummaryBanner" class="advice-item adv-info"></div>
+        <table class="feas-table">
+          <thead>
+            <tr>
+              <th>総層数</th>
+              <th>ビルドアップ構造</th>
+              <th>ビア積層</th>
+              <th>VIPPO</th>
+              <th>脱出率</th>
+              <th>判定</th>
+              <th>適用</th>
+            </tr>
+          </thead>
+          <tbody id="feasibilityTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer"></div>
+
+  <script>
+    /**
+     * BGA Fanout & HDI Feasibility Studio
+     * - 最大16層（L1〜L16）＆ ビルドアップ構造（TH / 1+N+1 / 2+N+2 / 3+N+3 / ANY）
+     * - スタガード必須（非スタック）マイクロビア衝突回避 & コア層貫通埋込ビア（Core BVH）
+     * - 層別ロール設定：SIG_ONLY（信号のみ）/ SIG_PRIO（信号優先）/ PWR_GND（電源orGNDのみ）
+     * - マルチパス・リップアップ＆リルート（Rip-Up & Re-Route）最大脱出エンジン
+     */
+
+    const JEDEC_ALPHABET = ['A','B','C','D','E','F','G','H','J','K','L','M','N','P','R','T','U','V','W','Y'];
+    const FULL_ALPHABET  = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+    const MASTER_LAYERS = [
+      { idx: 1,  id: 'L1',  short: 'L1 (Top)',     color: '#ff4d4f' },
+      { idx: 2,  id: 'L2',  short: 'L2',           color: '#fadb14' },
+      { idx: 3,  id: 'L3',  short: 'L3',           color: '#13c2c2' },
+      { idx: 4,  id: 'L4',  short: 'L4',           color: '#a0d911' },
+      { idx: 5,  id: 'L5',  short: 'L5',           color: '#eb2f96' },
+      { idx: 6,  id: 'L6',  short: 'L6',           color: '#fa8c16' },
+      { idx: 7,  id: 'L7',  short: 'L7',           color: '#722ed1' },
+      { idx: 8,  id: 'L8',  short: 'L8',           color: '#2f54eb' },
+      { idx: 9,  id: 'L9',  short: 'L9',           color: '#52c41a' },
+      { idx: 10, id: 'L10', short: 'L10',          color: '#fa541c' },
+      { idx: 11, id: 'L11', short: 'L11',          color: '#1890ff' },
+      { idx: 12, id: 'L12', short: 'L12',          color: '#f759ab' },
+      { idx: 13, id: 'L13', short: 'L13',          color: '#36cfc9' },
+      { idx: 14, id: 'L14', short: 'L14',          color: '#bae637' },
+      { idx: 15, id: 'L15', short: 'L15',          color: '#ff7a45' },
+      { idx: 16, id: 'L16', short: 'L16 (Bottom)', color: '#3b82f6' }
+    ];
+
+    const PRESETS = {
+      std_08_12x12: {
+        rows: 12, cols: 12, arrayPattern: 'full', jedecSkip: true,
+        buildUpType: 'TH', viaStackMode: 'STAGGERED', layerCount: 4,
+        pitch: 0.80, padDia: 0.40, traceWidth: 0.10, clearance: 0.10,
+        coreViaDia: 0.40, microViaDia: 0.20, vippo: false,
+        roles: { L1: 'SIG_ONLY', L2: 'PWR_GND', L3: 'SIG_PRIO', L4: 'SIG_ONLY' }
+      },
+      hdi_1n1_8L_16x16: {
+        rows: 16, cols: 16, arrayPattern: 'full', jedecSkip: true,
+        buildUpType: '1+N+1', viaStackMode: 'STAGGERED', layerCount: 8,
+        pitch: 0.65, padDia: 0.34, traceWidth: 0.08, clearance: 0.08,
+        coreViaDia: 0.35, microViaDia: 0.18, vippo: true,
+        roles: {
+          L1: 'SIG_ONLY', L2: 'PWR_GND', L3: 'SIG_ONLY', L4: 'PWR_GND',
+          L5: 'SIG_ONLY', L6: 'SIG_ONLY', L7: 'PWR_GND', L8: 'SIG_ONLY'
+        }
+      },
+      hdi_2n2_10L_18x18: {
+        rows: 18, cols: 18, arrayPattern: 'full', jedecSkip: true,
+        buildUpType: '2+N+2', viaStackMode: 'STAGGERED', layerCount: 10,
+        pitch: 0.50, padDia: 0.27, traceWidth: 0.065, clearance: 0.065,
+        coreViaDia: 0.30, microViaDia: 0.16, vippo: true,
+        roles: {
+          L1: 'SIG_ONLY', L2: 'PWR_GND', L3: 'SIG_ONLY', L4: 'SIG_ONLY', L5: 'PWR_GND',
+          L6: 'PWR_GND', L7: 'SIG_ONLY', L8: 'SIG_ONLY', L9: 'PWR_GND', L10: 'SIG_ONLY'
+        }
+      },
+      hdi_3n3_12L_20x20: {
+        rows: 20, cols: 20, arrayPattern: 'full', jedecSkip: true,
+        buildUpType: '3+N+3', viaStackMode: 'STAGGERED', layerCount: 12,
+        pitch: 0.50, padDia: 0.26, traceWidth: 0.06, clearance: 0.06,
+        coreViaDia: 0.30, microViaDia: 0.15, vippo: true,
+        roles: {
+          L1: 'SIG_ONLY', L2: 'PWR_GND', L3: 'SIG_ONLY', L4: 'SIG_ONLY', L5: 'PWR_GND', L6: 'SIG_ONLY',
+          L7: 'SIG_ONLY', L8: 'PWR_GND', L9: 'SIG_ONLY', L10: 'SIG_ONLY', L11: 'PWR_GND', L12: 'SIG_ONLY'
+        }
+      },
+      any_16L_22x22: {
+        rows: 22, cols: 22, arrayPattern: 'full', jedecSkip: true,
+        buildUpType: 'ANY', viaStackMode: 'STACKED', layerCount: 16,
+        pitch: 0.40, padDia: 0.22, traceWidth: 0.05, clearance: 0.05,
+        coreViaDia: 0.25, microViaDia: 0.14, vippo: true,
+        roles: {
+          L1: 'SIG_ONLY', L2: 'PWR_GND', L3: 'SIG_ONLY', L4: 'SIG_ONLY',
+          L5: 'PWR_GND', L6: 'SIG_ONLY', L7: 'SIG_ONLY', L8: 'PWR_GND',
+          L9: 'PWR_GND', L10: 'SIG_ONLY', L11: 'SIG_ONLY', L12: 'PWR_GND',
+          L13: 'SIG_ONLY', L14: 'SIG_ONLY', L15: 'PWR_GND', L16: 'SIG_ONLY'
+        }
+      }
+    };
+
+    // アプリケーション状態
+    const state = {
+      rows: 12,
+      cols: 12,
+      arrayPattern: 'full',
+      jedecSkip: true,
+
+      buildUpType: 'TH',       // 'TH' | '1+N+1' | '2+N+2' | '3+N+3' | 'ANY'
+      viaStackMode: 'STAGGERED', // 'STAGGERED' | 'STACKED'
+      layerCount: 4,
+
+      pitch: 0.80,
+      padDia: 0.40,
+      traceWidth: 0.10,
+      clearance: 0.10,
+      coreViaDia: 0.40,
+      microViaDia: 0.20,
+      vippo: false,
+
+      retryPasses: 12,
+      bestPassIndex: 1,
+
+      layerRoles: {},      // { L1: 'SIG_ONLY' | 'SIG_PRIO' | 'PWR_GND', ... }
+      activeLayer: 'L1',
+      visibleLayers: {},
+      soloLayer: false,
+      showClearance: true,
+      showBoundary: true,
+      showAllVias: true,
+
+      pins: [],            // { id, r, c, label, x, y, type: 'SIGNAL'|'VCC'|'GND'|'NC', routed, unroutedReason }
+      traces: [],          // { id, pinId, layer, points: [{x,y},...], width, kind: 'ESCAPE'|'DOGBONE'|'STAGGER_LINK' }
+      vias: [],            // { id, pinId, x, y, padDia, drillDia, viaKind: 'TH'|'MICRO'|'CORE_BVH', startLayerNum, endLayerNum, isVippo, netType }
+      drcErrors: [],
+
+      tool: 'select',
+      assignAttr: 'SIGNAL',
+      hoveredPinId: null,
+      hoveredVia: null,
+      selectedPinId: null,
+      draftRoute: null,
+
+      view: {
+        scale: 55,
+        offsetX: 0,
+        offsetY: 0,
+        isPanning: false,
+        panStartX: 0,
+        panStartY: 0
+      }
+    };
+
+    // 初期層ロールと表示状態
+    MASTER_LAYERS.forEach(l => {
+      state.visibleLayers[l.id] = true;
+      state.layerRoles[l.id] = 'SIG_PRIO';
+    });
+    applyDefaultRolesForLayerCount(4);
+
+    const canvas = document.getElementById('cadCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+
+    // ==========================================
+    // 1. 層構成・ビルドアップ・ロール計算ヘルパー
+    // ==========================================
+    function applyDefaultRolesForLayerCount(N) {
+      const planeNums = new Set();
+      if (N === 4) planeNums.add(2);
+      else if (N === 6) { planeNums.add(2); planeNums.add(5); }
+      else if (N === 8) { planeNums.add(2); planeNums.add(4); planeNums.add(7); }
+      else if (N === 10) { planeNums.add(2); planeNums.add(5); planeNums.add(6); planeNums.add(9); }
+      else if (N === 12) { planeNums.add(2); planeNums.add(5); planeNums.add(8); planeNums.add(11); }
+      else if (N === 14) { planeNums.add(2); planeNums.add(5); planeNums.add(7); planeNums.add(10); planeNums.add(13); }
+      else if (N === 16) { planeNums.add(2); planeNums.add(5); planeNums.add(8); planeNums.add(9); planeNums.add(12); planeNums.add(15); }
+
+      for (let i = 1; i <= N; i++) {
+        const id = `L${i}`;
+        if (i === 1 || i === N) state.layerRoles[id] = 'SIG_ONLY';
+        else if (planeNums.has(i)) state.layerRoles[id] = 'PWR_GND';
+        else state.layerRoles[id] = 'SIG_PRIO';
+      }
+    }
+
+    function getBuildupDepth() {
+      if (state.buildUpType === '1+N+1') return 1;
+      if (state.buildUpType === '2+N+2') return 2;
+      if (state.buildUpType === '3+N+3') return 3;
+      if (state.buildUpType === 'ANY') return Math.floor(state.layerCount / 2);
+      return 0;
+    }
+
+    /**
+     * 現在の総層数・ビルドアップ構成・ロール設定から完全なスタックアップ情報を生成
+     * 例: 8層 1+6+1 の場合
+     *   - Top Buildup: L1 (Top) -> μVia(1-2) -> L2 (Core Top)
+     *   - Core: L2 .. L7 (Core BVH は L2〜L7 を貫通)
+     *   - Bottom Buildup: L7 (Core Bot) -> μVia(7-8) -> L8 (Bottom)
+     */
+    function getStackupInfo() {
+      const N = state.layerCount;
+      const bu = state.buildUpType;
+      const depth = getBuildupDepth();
+
+      // コアの開始層番号・終了層番号
+      let coreStart = 1;
+      let coreEnd = N;
+      if (bu === '1+N+1' || bu === '2+N+2' || bu === '3+N+3') {
+        coreStart = Math.min(1 + depth, Math.ceil(N / 2));
+        coreEnd = Math.max(N - depth, Math.floor(N / 2) + 1);
+      } else if (bu === 'ANY') {
+        coreStart = 0; // コア貫通BVHなし（全層隣接IVH）
+        coreEnd = 0;
+      }
+
+      const layers = [];
+      for (let i = 1; i <= N; i++) {
+        const base = MASTER_LAYERS[i - 1];
+        const role = state.layerRoles[base.id] || 'SIG_PRIO';
+        let zone = 'CORE';
+        let zoneText = 'CORE';
+        if (bu === 'ANY') {
+          zone = 'ANY';
+          zoneText = 'IVH';
+        } else if (bu !== 'TH') {
+          if (i < coreStart) {
+            zone = 'BU_TOP';
+            zoneText = `BU-T${i}`;
+          } else if (i > coreEnd) {
+            zone = 'BU_BOT';
+            zoneText = `BU-B${N - i + 1}`;
+          } else {
+            zone = 'CORE';
+            zoneText = (i === coreStart || i === coreEnd) ? 'CORE-S' : 'CORE';
+          }
+        } else {
+          zone = 'TH';
+          zoneText = 'TH';
+        }
+
+        const shortLabel = i === 1 ? 'L1 (Top)' : (i === N ? `L${N} (Bot)` : `L${i}`);
+        layers.push({
+          ...base,
+          layerNum: i,
+          shortLabel,
+          role, // 'SIG_ONLY' | 'SIG_PRIO' | 'PWR_GND'
+          zone,
+          zoneText
+        });
+      }
+
+      return { N, bu, depth, coreStart, coreEnd, layers };
+    }
+
+    /**
+     * 信号配線に使用可能な層一覧を優先順（SIG_ONLY優先、続いてSIG_PRIO、外側から内側へ）で返す
+     */
+    function getRoutableSignalLayers() {
+      const { layers } = getStackupInfo();
+      const usable = layers.filter(l => l.role === 'SIG_ONLY' || l.role === 'SIG_PRIO');
+      // 優先順位: L1最優先 -> SIG_ONLY -> SIG_PRIO -> 表層に近い順
+      return usable.sort((a, b) => {
+        if (a.layerNum === 1) return -1;
+        if (b.layerNum === 1) return 1;
+        const prioA = a.role === 'SIG_ONLY' ? 0 : 1;
+        const prioB = b.role === 'SIG_ONLY' ? 0 : 1;
+        if (prioA !== prioB) return prioA - prioB;
+        return a.layerNum - b.layerNum;
+      });
+    }
+
+    function getEscapeBoundary() {
+      const halfW = ((state.cols - 1) * state.pitch) / 2 + state.pitch * 0.85;
+      const halfH = ((state.rows - 1) * state.pitch) / 2 + state.pitch * 0.85;
+      return { halfW, halfH };
+    }
+
+    // ==========================================
+    // 2. 幾何学ユーティリティ
+    // ==========================================
+    function distPointToSegment(px, py, x1, y1, x2, y2) {
+      const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+      if (l2 === 0) return Math.hypot(px - x1, py - y1);
+      let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+    }
+
+    function segmentsIntersect(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
+      const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) =>
+        (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
+      return (ccw(ax1, ay1, bx1, by1, bx2, by2) !== ccw(ax2, ay2, bx1, by1, bx2, by2)) &&
+             (ccw(ax1, ay1, ax2, ay2, bx1, by1) !== ccw(ax1, ay1, ax2, ay2, bx2, by2));
+    }
+
+    function distSegmentToSegment(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
+      if (segmentsIntersect(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2)) return 0;
+      return Math.min(
+        distPointToSegment(ax1, ay1, bx1, by1, bx2, by2),
+        distPointToSegment(ax2, ay2, bx1, by1, bx2, by2),
+        distPointToSegment(bx1, by1, ax1, ay1, ax2, ay2),
+        distPointToSegment(bx2, by2, ax1, ay1, ax2, ay2)
+      );
+    }
+
+    function viaSpansOverlap(v1, v2) {
+      return Math.max(v1.startLayerNum, v2.startLayerNum) <= Math.min(v1.endLayerNum, v2.endLayerNum);
+    }
+
+    function viaExistsOnLayer(via, layerNum) {
+      return layerNum >= via.startLayerNum && layerNum <= via.endLayerNum;
+    }
+
+    // ==========================================
+    // 3. ビルドアップ層遷移（スタガード / スタックド / コアBVH）ビア計画
+    // ==========================================
+    /**
+     * L1（パッドまたはドッグボーン位置 startX, startY）から目標信号層 targetLayerNum へ到達するための
+     * ビアチェーン（μVia + Core BVH + 必要なら裏面μVia）と、中間層のスタガード連結配線を構築する。
+     * 物理的に衝突する場合は null を返す。
+     */
+    function buildVerticalViaChain(pin, startX, startY, isVippoAtStart, targetLayerNum, existingVias, existingTraces) {
+      const { bu, coreStart, coreEnd, N } = getStackupInfo();
+      const stacked = state.viaStackMode === 'STACKED';
+      const uDia = state.microViaDia;
+      const cDia = state.coreViaDia;
+      const clr = state.clearance;
+      const padR = state.padDia / 2;
+      const halfW = state.traceWidth / 2;
+
+      if (targetLayerNum === 1) {
+        return { vias: [], linkTraces: [], exitX: startX, exitY: startY };
+      }
+
+      // ステップ計画を作成: [{ kind, fromL, toL, dia, allowAtPad }]
+      const steps = [];
+      if (bu === 'TH') {
+        steps.push({ kind: 'TH', fromL: 1, toL: N, dia: cDia, allowAtPad: isVippoAtStart });
+      } else if (bu === 'ANY') {
+        for (let l = 1; l < targetLayerNum; l++) {
+          steps.push({ kind: 'MICRO', fromL: l, toL: l + 1, dia: uDia, allowAtPad: l === 1 && isVippoAtStart });
+        }
+      } else {
+        // HDI 1+N+1 / 2+N+2 / 3+N+3
+        const topReach = Math.min(targetLayerNum, coreStart);
+        for (let l = 1; l < topReach; l++) {
+          steps.push({ kind: 'MICRO', fromL: l, toL: l + 1, dia: uDia, allowAtPad: l === 1 && isVippoAtStart });
+        }
+        if (targetLayerNum > coreStart) {
+          // コア層に入るため Core BVH (coreStart 〜 coreEnd) を通過
+          steps.push({ kind: 'CORE_BVH', fromL: coreStart, toL: coreEnd, dia: cDia, allowAtPad: false });
+          // もし目標層が裏面ビルドアップ（targetLayerNum > coreEnd）なら裏面μViaで降りる
+          if (targetLayerNum > coreEnd) {
+            for (let l = coreEnd; l < targetLayerNum; l++) {
+              steps.push({ kind: 'MICRO', fromL: l, toL: l + 1, dia: uDia, allowAtPad: false });
+            }
+          }
+        }
+      }
+
+      const chainVias = [];
+      const linkTraces = [];
+      let curX = startX;
+      let curY = startY;
+
+      // ピン周囲の候補オフセット（スタガード移動用：隣接ビアと重ならない最小距離を確保）
+      const minStaggerDist = (uDia / 2) + (cDia / 2) + clr + 0.005;
+      const microStaggerDist = uDia + clr + 0.005;
+      const p = state.pitch;
+
+      for (let sIdx = 0; sIdx < steps.length; sIdx++) {
+        const st = steps[sIdx];
+        let vx = curX;
+        let vy = curY;
+
+        if (sIdx > 0) {
+          const prevVia = chainVias[sIdx - 1];
+          const reqDist = (prevVia.padDia / 2) + (st.dia / 2) + clr + 0.002;
+
+          // スタック許可判定:
+          // - STACKEDモードなら同座標重ねOK（ただしCore BVHはVIPPO不可ならパッド真下を避ける）
+          // - STAGGEREDモードなら隣接ステップとは絶対に同座標に重ねない
+          const canStackHere = stacked && !(st.kind === 'CORE_BVH' && Math.hypot(curX - pin.x, curY - pin.y) < 0.01 && !state.vippo);
+
+          if (!canStackHere) {
+            // スタガード位置候補を探索（現在位置から reqDist〜p*0.75 の範囲で8方向＋中間角）
+            const radii = [reqDist, reqDist * 1.15, p * 0.45, p * 0.55];
+            const angles = [
+              Math.PI * 0.25, Math.PI * 0.75, -Math.PI * 0.25, -Math.PI * 0.75,
+              0, Math.PI, Math.PI * 0.5, -Math.PI * 0.5
+            ];
+            let foundPos = null;
+            for (const rad of radii) {
+              for (const ang of angles) {
+                const cx = curX + rad * Math.cos(ang);
+                const cy = curY + rad * Math.sin(ang);
+                // パッケージを大きく逸脱しない範囲
+                if (Math.hypot(cx - pin.x, cy - pin.y) > p * 0.95) continue;
+                const candVia = {
+                  id: `V_TMP_${sIdx}`,
+                  pinId: pin.id,
+                  x: cx, y: cy,
+                  padDia: st.dia,
+                  drillDia: Number((st.dia * 0.45).toFixed(3)),
+                  viaKind: st.kind,
+                  startLayerNum: st.fromL,
+                  endLayerNum: st.toL,
+                  isVippo: false,
+                  netType: pin.type
+                };
+                if (isViaSafeAgainstAll(candVia, pin, existingVias, chainVias, existingTraces, linkTraces)) {
+                  // 中間層 st.fromL での連結ショート配線も安全か検証
+                  const segOk = isSegmentSafeOnLayer(st.fromL, curX, curY, cx, cy, pin.id, existingVias, chainVias, existingTraces, linkTraces);
+                  if (segOk) {
+                    foundPos = { x: cx, y: cy };
+                    break;
+                  }
+                }
+              }
+              if (foundPos) break;
+            }
+            if (!foundPos) return null; // スタガード配置不可
+
+            // 中間層 st.fromL にスタガード連結パターンを追加
+            linkTraces.push({
+              id: `TR_STG_${pin.id}_${st.fromL}_${sIdx}`,
+              pinId: pin.id,
+              layer: `L${st.fromL}`,
+              points: [{ x: curX, y: curY }, { x: foundPos.x, y: foundPos.y }],
+              width: state.traceWidth,
+              kind: 'STAGGER_LINK'
+            });
+            vx = foundPos.x;
+            vy = foundPos.y;
+          }
+        }
+
+        const isAtOwnPad = Math.hypot(vx - pin.x, vy - pin.y) < 0.01;
+        if (isAtOwnPad && !st.allowAtPad) return null;
+
+        const newVia = {
+          id: `VIA_${pin.id}_${st.fromL}_${st.toL}_${sIdx}`,
+          pinId: pin.id,
+          x: vx,
+          y: vy,
+          padDia: st.dia,
+          drillDia: Number((st.dia * 0.45).toFixed(3)),
+          viaKind: st.kind,
+          startLayerNum: st.fromL,
+          endLayerNum: st.toL,
+          isVippo: isAtOwnPad,
+          netType: pin.type
+        };
+
+        if (!isViaSafeAgainstAll(newVia, pin, existingVias, chainVias, existingTraces, linkTraces)) {
+          return null;
+        }
+
+        chainVias.push(newVia);
+        curX = vx;
+        curY = vy;
+      }
+
+      return { vias: chainVias, linkTraces, exitX: curX, exitY: curY };
+    }
+
+    function isViaSafeAgainstAll(candVia, ownerPin, existingVias, chainVias, existingTraces, linkTraces) {
+      const rV = candVia.padDia / 2;
+      const clr = state.clearance;
+      const padR = state.padDia / 2;
+
+      // 1. L1にかかるビアなら全BGAランドとの距離確認
+      if (candVia.startLayerNum === 1) {
+        for (const p of state.pins) {
+          if (candVia.isVippo && p.id === ownerPin.id) continue;
+          const d = Math.hypot(candVia.x - p.x, candVia.y - p.y);
+          if (d - (rV + padR) < clr - 1e-4) return false;
+        }
+      }
+
+      // 2. 既存ビアとの層スパン重複チェック
+      const allVias = [...existingVias, ...chainVias];
+      for (const ev of allVias) {
+        if (!viaSpansOverlap(candVia, ev)) continue;
+        // 同一ピン内のスタック許可時のみ同座標を許容
+        if (ev.pinId === ownerPin.id && Math.hypot(candVia.x - ev.x, candVia.y - ev.y) < 1e-4 && state.viaStackMode === 'STACKED') {
+          continue;
+        }
+        const d = Math.hypot(candVia.x - ev.x, candVia.y - ev.y);
+        if (d - (rV + ev.padDia / 2) < clr - 1e-4) return false;
+      }
+
+      // 3. ビアが貫通する各層における他ピン配線とのクリアランス確認
+      const allTraces = [...existingTraces, ...linkTraces];
+      for (const tr of allTraces) {
+        if (tr.pinId === ownerPin.id) continue;
+        const lNum = parseInt(tr.layer.slice(1));
+        if (!viaExistsOnLayer(candVia, lNum)) continue;
+        for (let i = 0; i < tr.points.length - 1; i++) {
+          const a = tr.points[i];
+          const b = tr.points[i + 1];
+          const d = distPointToSegment(candVia.x, candVia.y, a.x, a.y, b.x, b.y);
+          if (d - (rV + tr.width / 2) < clr - 1e-4) return false;
+        }
+      }
+
+      return true;
+    }
+
+    function isSegmentSafeOnLayer(layerNum, x1, y1, x2, y2, ownerPinId, existingVias, chainVias, existingTraces, linkTraces) {
+      const halfW = state.traceWidth / 2;
+      const clr = state.clearance;
+      const padR = state.padDia / 2;
+      const layerId = `L${layerNum}`;
+
+      if (layerNum === 1) {
+        for (const p of state.pins) {
+          if (p.id === ownerPinId) continue;
+          const d = distPointToSegment(p.x, p.y, x1, y1, x2, y2);
+          if (d - (padR + halfW) < clr - 1e-4) return false;
+        }
+      }
+
+      const allVias = [...existingVias, ...chainVias];
+      for (const v of allVias) {
+        if (v.pinId === ownerPinId) continue;
+        if (!viaExistsOnLayer(v, layerNum)) continue;
+        const d = distPointToSegment(v.x, v.y, x1, y1, x2, y2);
+        if (d - (v.padDia / 2 + halfW) < clr - 1e-4) return false;
+      }
+
+      const allTraces = [...existingTraces, ...linkTraces];
+      for (const tr of allTraces) {
+        if (tr.layer !== layerId || tr.pinId === ownerPinId) continue;
+        for (let i = 0; i < tr.points.length - 1; i++) {
+          const c = tr.points[i];
+          const dPt = tr.points[i + 1];
+          const d = distSegmentToSegment(x1, y1, x2, y2, c.x, c.y, dPt.x, dPt.y);
+          if (d - (halfW + tr.width / 2) < clr - 1e-4) return false;
+        }
+      }
+      return true;
+    }
+
+    // ==========================================
+    // 4. 高密度サブレーン列挙 & 多方向脱出経路探索
+    // ==========================================
+    /**
+     * 指定の出発点 (exitX, exitY) から層 layerNum 上を通り、パッケージ外周の完全に外側まで
+     * ショート・クリアランス違反ゼロで脱出する 45°+直進マルチレーン経路を探索する。
+     */
+    function findEscapeTraceOnLayer(layerNum, exitX, exitY, dir, ownerPinId, existingVias, chainVias, existingTraces, linkTraces) {
+      const p = state.pitch;
+      const halfW = ((state.cols - 1) * p) / 2;
+      const halfH = ((state.rows - 1) * p) / 2;
+      const bound = getEscapeBoundary();
+      const reachX = bound.halfW + p * 1.15;
+      const reachY = bound.halfH + p * 1.15;
+      const laneStep = state.traceWidth + state.clearance;
+
+      // 現在の座標から上下左右の隣接パッド間ギャップ中心座標をすべて列挙（最大±2ピッチ範囲の細分化レーン）
+      const candidateTrackCoords = [];
+      if (dir === 'LEFT' || dir === 'RIGHT') {
+        // 最も近い3本のパッド間ギャップ中心（exitYの直近ギャップ、上側ギャップ、下側ギャップ）
+        const baseGapIndex = Math.round((exitY + halfH) / p - 0.5);
+        for (const gOff of [0, -1, 1, -2, 2]) {
+          const gapCenterY = -halfH + (baseGapIndex + gOff + 0.5) * p;
+          // ギャップ幅内に収まるサブレーンオフセット（0, ±laneStep, ±2*laneStep ...）
+          for (let sub = -3; sub <= 3; sub++) {
+            const laneY = gapCenterY + sub * laneStep;
+            if (Math.abs(laneY - exitY) <= p * 1.65) {
+              candidateTrackCoords.push(laneY);
+            }
+          }
+        }
+        // もしピン列上の隙間を通れる場合のため、現在Yそのままの直進レーンも候補に追加
+        candidateTrackCoords.push(exitY);
+        // exitYに近い順にソート
+        candidateTrackCoords.sort((a, b) => Math.abs(a - exitY) - Math.abs(b - exitY));
+
+        const signX = dir === 'LEFT' ? -1 : 1;
+        for (const targetY of candidateTrackCoords) {
+          const dy = targetY - exitY;
+          const pts = [{ x: exitX, y: exitY }];
+          if (Math.abs(dy) > 1e-4) {
+            // 45度斜め移動でレーンYへ乗り移る（前後2パターンの45度折れ点を試行）
+            const stepX = Math.abs(dy);
+            const midX = exitX + signX * stepX;
+            if (signX * midX < signX * (signX * reachX)) {
+              pts.push({ x: midX, y: targetY });
+            } else {
+              continue;
+            }
+          }
+          pts.push({ x: signX * reachX, y: targetY });
+
+          // 全セグメントの厳密DRCチェック
+          let allOk = true;
+          for (let i = 0; i < pts.length - 1; i++) {
+            if (!isSegmentSafeOnLayer(layerNum, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, ownerPinId, existingVias, chainVias, existingTraces, linkTraces)) {
+              allOk = false;
+              break;
+            }
+          }
+          if (allOk) {
+            return {
+              id: `TR_ESC_${ownerPinId}_L${layerNum}`,
+              pinId: ownerPinId,
+              layer: `L${layerNum}`,
+              points: pts,
+              width: state.traceWidth,
+              kind: 'ESCAPE'
+            };
+          }
+        }
+      } else {
+        // TOP or BOTTOM
+        const baseGapIndex = Math.round((exitX + halfW) / p - 0.5);
+        for (const gOff of [0, -1, 1, -2, 2]) {
+          const gapCenterX = -halfW + (baseGapIndex + gOff + 0.5) * p;
+          for (let sub = -3; sub <= 3; sub++) {
+            const laneX = gapCenterX + sub * laneStep;
+            if (Math.abs(laneX - exitX) <= p * 1.65) {
+              candidateTrackCoords.push(laneX);
+            }
+          }
+        }
+        candidateTrackCoords.push(exitX);
+        candidateTrackCoords.sort((a, b) => Math.abs(a - exitX) - Math.abs(b - exitX));
+
+        const signY = dir === 'TOP' ? -1 : 1;
+        for (const targetX of candidateTrackCoords) {
+          const dx = targetX - exitX;
+          const pts = [{ x: exitX, y: exitY }];
+          if (Math.abs(dx) > 1e-4) {
+            const stepY = Math.abs(dx);
+            const midY = exitY + signY * stepY;
+            if (signY * midY < signY * (signY * reachY)) {
+              pts.push({ x: targetX, y: midY });
+            } else {
+              continue;
+            }
+          }
+          pts.push({ x: targetX, y: signY * reachY });
+
+          let allOk = true;
+          for (let i = 0; i < pts.length - 1; i++) {
+            if (!isSegmentSafeOnLayer(layerNum, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, ownerPinId, existingVias, chainVias, existingTraces, linkTraces)) {
+              allOk = false;
+              break;
+            }
+          }
+          if (allOk) {
+            return {
+              id: `TR_ESC_${ownerPinId}_L${layerNum}`,
+              pinId: ownerPinId,
+              layer: `L${layerNum}`,
+              points: pts,
+              width: state.traceWidth,
+              kind: 'ESCAPE'
+            };
+          }
+        }
+      }
+
+      return null;
+    }
+
+    /**
+     * 1本の信号ピンに対して、L1直接脱出 / 8方向ドッグボーン / VIPPO / 全信号層 / 4方向エスケープを総当たり探索
+     */
+    function routeSinglePinExhaustive(pin, routableLayers, dirPriority, existingVias, existingTraces) {
+      const p = state.pitch;
+      const halfP = p * 0.5;
+      const orthoP = p * 0.5;
+
+      // ドッグボーン候補リスト（VIPPO許可ならパッド中心(0,0)を最優先）
+      const entryCandidates = [];
+      if (state.vippo) {
+        entryCandidates.push({ dx: 0, dy: 0, isVippo: true });
+      }
+      // 4対角ドッグボーン（外周向きを優先）
+      const sx = pin.x < 0 ? -1 : 1;
+      const sy = pin.y < 0 ? -1 : 1;
+      entryCandidates.push(
+        { dx: sx * halfP, dy: sy * halfP, isVippo: false },
+        { dx: -sx * halfP, dy: sy * halfP, isVippo: false },
+        { dx: sx * halfP, dy: -sy * halfP, isVippo: false },
+        { dx: -sx * halfP, dy: -sy * halfP, isVippo: false }
+      );
+      // ピッチが十分広く、縦横パッド間にビアを置ける場合は4直交ドッグボーンも候補に追加
+      entryCandidates.push(
+        { dx: sx * orthoP, dy: 0, isVippo: false },
+        { dx: 0, dy: sy * orthoP, isVippo: false },
+        { dx: -sx * orthoP, dy: 0, isVippo: false },
+        { dx: 0, dy: -sy * orthoP, isVippo: false }
+      );
+
+      // 1. まず L1（Top層）が信号配線可能なら、ビアなしL1直接脱出を試行
+      const l1Obj = routableLayers.find(l => l.layerNum === 1);
+      if (l1Obj) {
+        for (const dir of dirPriority) {
+          const escTrace = findEscapeTraceOnLayer(1, pin.x, pin.y, dir, pin.id, existingVias, [], existingTraces, []);
+          if (escTrace) {
+            return { vias: [], traces: [escTrace] };
+          }
+        }
+      }
+
+      // 2. 下層信号層（L2〜L16のSIG_ONLY / SIG_PRIO）へのビア遷移＋脱出を探索
+      const subLayers = routableLayers.filter(l => l.layerNum > 1);
+      for (const layerObj of subLayers) {
+        for (const entry of entryCandidates) {
+          const vx = pin.x + entry.dx;
+          const vy = pin.y + entry.dy;
+          const dbTraces = [];
+
+          if (!entry.isVippo) {
+            // L1でのドッグボーン配線が安全か確認
+            if (!isSegmentSafeOnLayer(1, pin.x, pin.y, vx, vy, pin.id, existingVias, [], existingTraces, [])) {
+              continue;
+            }
+            dbTraces.push({
+              id: `TR_DB_${pin.id}`,
+              pinId: pin.id,
+              layer: 'L1',
+              points: [{ x: pin.x, y: pin.y }, { x: vx, y: vy }],
+              width: state.traceWidth,
+              kind: 'DOGBONE'
+            });
+          }
+
+          const chain = buildVerticalViaChain(
+            pin, vx, vy, entry.isVippo, layerObj.layerNum,
+            existingVias, [...existingTraces, ...dbTraces]
+          );
+          if (!chain) continue;
+
+          const allTempVias = chain.vias;
+          const allTempTraces = [...dbTraces, ...chain.linkTraces];
+
+          for (const dir of dirPriority) {
+            const escTrace = findEscapeTraceOnLayer(
+              layerObj.layerNum, chain.exitX, chain.exitY, dir, pin.id,
+              existingVias, allTempVias, existingTraces, allTempTraces
+            );
+            if (escTrace) {
+              return {
+                vias: allTempVias,
+                traces: [...allTempTraces, escTrace]
+              };
+            }
+          }
+        }
+      }
+
+      return null;
+    }
+
+    /**
+     * 電源(VCC) / GND ピンを PWR_GND ロール層へ接続するビアを配置
+     */
+    function routePowerAndGroundPins(existingVias, existingTraces) {
+      const { layers } = getStackupInfo();
+      const pwrLayers = layers.filter(l => l.role === 'PWR_GND');
+      if (pwrLayers.length === 0) return { vias: [], traces: [] };
+
+      const p = state.pitch;
+      const halfP = p * 0.5;
+      const addedVias = [];
+      const addedTraces = [];
+
+      const pwrPins = state.pins.filter(pin => pin.type === 'VCC' || pin.type === 'GND');
+      for (const pin of pwrPins) {
+        // 最も浅いPWR_GND層（または最も近いPWR_GND層）へドロップ
+        const targetPwrLayer = pwrLayers[0].layerNum;
+        const candidates = [];
+        if (state.vippo) candidates.push({ dx: 0, dy: 0, isVippo: true });
+        const sx = pin.x < 0 ? -1 : 1;
+        const sy = pin.y < 0 ? -1 : 1;
+        candidates.push(
+          { dx: sx * halfP, dy: sy * halfP, isVippo: false },
+          { dx: -sx * halfP, dy: sy * halfP, isVippo: false },
+          { dx: sx * halfP, dy: -sy * halfP, isVippo: false },
+          { dx: -sx * halfP, dy: -sy * halfP, isVippo: false }
+        );
+
+        for (const cand of candidates) {
+          const vx = pin.x + cand.dx;
+          const vy = pin.y + cand.dy;
+          const db = [];
+          if (!cand.isVippo) {
+            if (!isSegmentSafeOnLayer(1, pin.x, pin.y, vx, vy, pin.id, [...existingVias, ...addedVias], [], [...existingTraces, ...addedTraces], [])) {
+              continue;
+            }
+            db.push({
+              id: `TR_PWR_DB_${pin.id}`,
+              pinId: pin.id,
+              layer: 'L1',
+              points: [{ x: pin.x, y: pin.y }, { x: vx, y: vy }],
+              width: state.traceWidth,
+              kind: 'DOGBONE'
+            });
+          }
+
+          const chain = buildVerticalViaChain(
+            pin, vx, vy, cand.isVippo, targetPwrLayer,
+            [...existingVias, ...addedVias],
+            [...existingTraces, ...addedTraces, ...db]
+          );
+          if (chain) {
+            addedVias.push(...chain.vias);
+            addedTraces.push(...db, ...chain.linkTraces);
+            break;
+          }
+        }
+      }
+      return { vias: addedVias, traces: addedTraces };
+    }
+
+    // ==========================================
+    // 5. マルチパス・リップアップ＆リルート最適化エンジン（コア関数）
+    // ==========================================
+    /**
+     * 指定されたパラメータ状態で最大 retryPasses 回のリトライ・再配線（Rip-Up & Re-Route）を実行し、
+     * 最も多く信号ピンを引き出せたショートゼロ解を返す同期ソルバ。
+     */
+    function solveEscapeRoutingMultiPass(maxPasses = 12, onPassCallback = null) {
+      const routableLayers = getRoutableSignalLayers();
+      const signalPins = state.pins.filter(p => p.type === 'SIGNAL');
+
+      if (signalPins.length === 0) {
+        const pwrRes = routePowerAndGroundPins([], []);
+        return {
+          vias: pwrRes.vias,
+          traces: pwrRes.traces,
+          escapedIds: new Set(),
+          bestPass: 1,
+          failReasons: new Map()
+        };
+      }
+
+      if (routableLayers.length === 0) {
+        const reasons = new Map();
+        signalPins.forEach(p => reasons.set(p.id, '信号配線可能な層が0層です（層ロールでSIG_ONLYまたはSIG_PRIOを設定してください）'));
+        return {
+          vias: [],
+          traces: [],
+          escapedIds: new Set(),
+          bestPass: 1,
+          failReasons: reasons
+        };
+      }
+
+      // 各ピンの初期方向優先度（外周に近い辺を優先しつつ全4方向を保持）
+      const basePinMeta = signalPins.map(pin => {
+        const dists = [
+          { dir: 'LEFT', d: pin.c },
+          { dir: 'RIGHT', d: state.cols - 1 - pin.c },
+          { dir: 'TOP', d: pin.r },
+          { dir: 'BOTTOM', d: state.rows - 1 - pin.r }
+        ].sort((a, b) => a.d - b.d);
+        return {
+          pin,
+          ring: dists[0].d,
+          dirs: dists.map(x => x.dir)
+        };
+      });
+
+      // ピンごとの失敗回数（高いほど優先的に先に配線させる＝Rip-Up＆優先度昇格）
+      const failWeight = new Map();
+      signalPins.forEach(p => failWeight.set(p.id, 0));
+
+      let bestSolution = {
+        escapedCount: -1,
+        vias: [],
+        traces: [],
+        escapedIds: new Set(),
+        bestPass: 1
+      };
+
+      for (let pass = 1; pass <= maxPasses; pass++) {
+        if (onPassCallback) onPassCallback(pass, maxPasses, bestSolution.escapedCount, signalPins.length);
+
+        const curVias = [];
+        const curTraces = [];
+        const escapedIds = new Set();
+
+        // パスごとに配線順序戦略を変化させる
+        const orderedJobs = [...basePinMeta].sort((a, b) => {
+          const wA = failWeight.get(a.pin.id) || 0;
+          const wB = failWeight.get(b.pin.id) || 0;
+
+          if (pass === 1) {
+            // Pass 1: 外周から内側へ整列順
+            return a.ring - b.ring || a.pin.r - b.pin.r || a.pin.c - b.pin.c;
+          } else if (pass === 2) {
+            // Pass 2: 内周の厳しいピンを先に確保し、外周が隙間を縫う戦略
+            return b.ring - a.ring || (a.pin.r + a.pin.c) - (b.pin.r + b.pin.c);
+          } else {
+            // Pass 3以降: 失敗重み(failWeight)が高いピンを最優先＋ジッター
+            if (wB !== wA) return wB - wA;
+            const jitterA = Math.sin(pass * 17.3 + a.pin.r * 3.1 + a.pin.c * 7.7);
+            const jitterB = Math.sin(pass * 17.3 + b.pin.r * 3.1 + b.pin.c * 7.7);
+            return (a.ring + jitterA * 0.6) - (b.ring + jitterB * 0.6);
+          }
+        });
+
+        // 1回目のスイープ配線
+        const failedThisPass = [];
+        for (const job of orderedJobs) {
+          // パス後半では方向優先度もローテーションして別辺からの脱出を試みる
+          const rot = (pass - 1) % 4;
+          const dirs = rot === 0 ? job.dirs : [
+            job.dirs[0],
+            ...job.dirs.slice(1).map((_, idx, arr) => arr[(idx + rot) % arr.length])
+          ];
+
+          const res = routeSinglePinExhaustive(job.pin, routableLayers, dirs, curVias, curTraces);
+          if (res) {
+            curVias.push(...res.vias);
+            curTraces.push(...res.traces);
+            escapedIds.add(job.pin.id);
+          } else {
+            failedThisPass.push(job);
+            failWeight.set(job.pin.id, (failWeight.get(job.pin.id) || 0) + 10);
+          }
+        }
+
+        // Rip-Up & Re-Route（引き剥がし再配線フェーズ）：
+        // 失敗ピンがある場合、その近傍（半径 1.8 ピッチ以内）の既設ピンを最大4本引き剥がし、
+        // 失敗ピンを先に通してから引き剥がしたピンを再配線して総脱出数が増えるか試行する！
+        if (failedThisPass.length > 0) {
+          for (const fJob of failedThisPass) {
+            if (escapedIds.has(fJob.pin.id)) continue;
+
+            // 近傍の既設脱出ピンを距離順に取得
+            const neighbors = signalPins
+              .filter(p => escapedIds.has(p.id) && Math.hypot(p.x - fJob.pin.x, p.y - fJob.pin.y) <= state.pitch * 1.9)
+              .sort((a, b) => Math.hypot(a.x - fJob.pin.x, a.y - fJob.pin.y) - Math.hypot(b.x - fJob.pin.x, b.y - fJob.pin.y))
+              .slice(0, 4);
+
+            if (neighbors.length === 0) continue;
+
+            const ripIds = new Set(neighbors.map(n => n.id));
+            const backupVias = [...curVias];
+            const backupTraces = [...curTraces];
+            const backupEscaped = new Set(escapedIds);
+
+            // Rip-Up実行
+            const trimmedVias = curVias.filter(v => !ripIds.has(v.pinId));
+            const trimmedTraces = curTraces.filter(t => !ripIds.has(t.pinId));
+            ripIds.forEach(id => escapedIds.delete(id));
+
+            // まず失敗していたピンを先に配線
+            const firstRes = routeSinglePinExhaustive(fJob.pin, routableLayers, fJob.dirs, trimmedVias, trimmedTraces);
+            if (firstRes) {
+              trimmedVias.push(...firstRes.vias);
+              trimmedTraces.push(...firstRes.traces);
+              escapedIds.add(fJob.pin.id);
+
+              // 引き剥がした近傍ピンを再配線
+              for (const nbPin of neighbors) {
+                const nbMeta = basePinMeta.find(m => m.pin.id === nbPin.id);
+                const nbRes = routeSinglePinExhaustive(nbPin, routableLayers, nbMeta.dirs, trimmedVias, trimmedTraces);
+                if (nbRes) {
+                  trimmedVias.push(...nbRes.vias);
+                  trimmedTraces.push(...nbRes.traces);
+                  escapedIds.add(nbPin.id);
+                }
+              }
+            }
+
+            // 改善した場合のみ採用、悪化したらロールバック
+            if (escapedIds.size >= backupEscaped.size) {
+              curVias.length = 0; curVias.push(...trimmedVias);
+              curTraces.length = 0; curTraces.push(...trimmedTraces);
+            } else {
+              curVias.length = 0; curVias.push(...backupVias);
+              curTraces.length = 0; curTraces.push(...backupTraces);
+              escapedIds.clear(); backupEscaped.forEach(id => escapedIds.add(id));
+            }
+          }
+        }
+
+        // 電源・GNDピンを専用プレーン層へドロップ（信号配線を阻害しない範囲で接続）
+        const pwrRes = routePowerAndGroundPins(curVias, curTraces);
+        const fullVias = [...curVias, ...pwrRes.vias];
+        const fullTraces = [...curTraces, ...pwrRes.traces];
+
+        if (escapedIds.size > bestSolution.escapedCount) {
+          bestSolution = {
+            escapedCount: escapedIds.size,
+            vias: fullVias,
+            traces: fullTraces,
+            escapedIds: new Set(escapedIds),
+            bestPass: pass
+          };
+        }
+
+        // 100%全信号ピン脱出達成時は早期終了
+        if (bestSolution.escapedCount === signalPins.length) {
+          break;
+        }
+      }
+
+      // 未脱出ピンに対する詳細原因診断を生成
+      const failReasons = new Map();
+      const { bu, coreStart, coreEnd } = getStackupInfo();
+      const diagMargin = (state.pitch / Math.SQRT2) - (state.padDia / 2 + (bu === 'TH' ? state.coreViaDia : state.microViaDia) / 2);
+
+      signalPins.forEach(pin => {
+        if (bestSolution.escapedIds.has(pin.id)) return;
+        if (!state.vippo && diagMargin < state.clearance) {
+          failReasons.set(pin.id, `対角ドッグボーン余裕不足 (${diagMargin.toFixed(3)}mm < ${state.clearance}mm)。VIPPOまたは小径μViaが必要です`);
+        } else if (state.viaStackMode === 'STAGGERED' && bu !== 'TH' && bu !== 'ANY') {
+          failReasons.set(pin.id, `スタガード非スタック構成でのμVia/コアBVH(L${coreStart}-L${coreEnd})干渉または信号層チャネル飽和`);
+        } else {
+          failReasons.set(pin.id, `信号層の脱出チャネル飽和（総層数追加・SIG_ONLY層増加・線幅縮小が必要）`);
+        }
+      });
+
+      return {
+        vias: bestSolution.vias,
+        traces: bestSolution.traces,
+        escapedIds: bestSolution.escapedIds,
+        bestPass: bestSolution.bestPass,
+        failReasons
+      };
+    }
+
+    /**
+     * 非同期チャンク実行によりUIをフリーズさせず進捗表示付きで最大脱出ファンアウトを実行
+     */
+    function runAutoFanoutWithProgress() {
+      const btn = document.getElementById('btnAutoFanout');
+      const overlay = document.getElementById('routingProgressOverlay');
+      const progText = document.getElementById('routingProgressText');
+      const maxPasses = Math.max(1, Math.min(50, parseInt(document.getElementById('inpRetryPasses').value) || 12));
+      state.retryPasses = maxPasses;
+
+      btn.disabled = true;
+      overlay.style.display = 'flex';
+      progText.textContent = `マルチパス再配線探索中... (最大 ${maxPasses} パス)`;
+
+      setTimeout(() => {
+        const result = solveEscapeRoutingMultiPass(maxPasses);
+        state.vias = result.vias;
+        state.traces = result.traces;
+        state.bestPassIndex = result.bestPass;
+        state.draftRoute = null;
+
+        state.pins.forEach(p => {
+          if (p.type === 'SIGNAL') {
+            p.routed = result.escapedIds.has(p.id);
+            p.unroutedReason = result.failReasons.get(p.id) || '';
+          } else {
+            p.routed = true;
+            p.unroutedReason = '';
+          }
+        });
+
+        overlay.style.display = 'none';
+        btn.disabled = false;
+        updateCalculationsAndUI();
+
+        const sigTotal = state.pins.filter(p => p.type === 'SIGNAL').length;
+        const escTotal = result.escapedIds.size;
+        if (escTotal === sigTotal) {
+          showToast(`Pass ${result.bestPass} にて全 ${sigTotal} 信号ピンの100%ショートゼロ脱出に成功しました！`, 'success');
+        } else {
+          showToast(`${maxPasses}パス探索完了: ${escTotal}/${sigTotal} ピン脱出（残り ${sigTotal - escTotal} ピンは層数・構造の見直しが必要）`, 'warn');
+        }
+      }, 30);
+    }
+
+    // ==========================================
+    // 6. 最小基板構成診断（Feasibility Scan）
+    // ==========================================
+    function runSubstrateFeasibilityScan() {
+      const modal = document.getElementById('feasibilityModal');
+      const tbody = document.getElementById('feasibilityTableBody');
+      const banner = document.getElementById('feasibilitySummaryBanner');
+
+      // 現在の設定をバックアップ
+      const backup = {
+        layerCount: state.layerCount,
+        buildUpType: state.buildUpType,
+        viaStackMode: state.viaStackMode,
+        vippo: state.vippo,
+        layerRoles: { ...state.layerRoles },
+        vias: [...state.vias],
+        traces: [...state.traces]
+      };
+
+      // 候補構成リスト（低コストな貫通基板から順に高度HDIへ）
+      const candidates = [
+        { layers: 4,  bu: 'TH',    stack: 'STAGGERED', vippo: false, label: '4層 貫通 (TH)' },
+        { layers: 6,  bu: 'TH',    stack: 'STAGGERED', vippo: false, label: '6層 貫通 (TH)' },
+        { layers: 6,  bu: '1+N+1', stack: 'STAGGERED', vippo: false, label: '6層 HDI 1+4+1 (スタガード)' },
+        { layers: 6,  bu: '1+N+1', stack: 'STAGGERED', vippo: true,  label: '6層 HDI 1+4+1 (スタガード + VIPPO)' },
+        { layers: 8,  bu: 'TH',    stack: 'STAGGERED', vippo: false, label: '8層 貫通 (TH)' },
+        { layers: 8,  bu: '1+N+1', stack: 'STAGGERED', vippo: true,  label: '8層 HDI 1+6+1 (スタガード + VIPPO)' },
+        { layers: 8,  bu: '2+N+2', stack: 'STAGGERED', vippo: true,  label: '8層 HDI 2+4+2 (スタガード + VIPPO)' },
+        { layers: 10, bu: '1+N+1', stack: 'STAGGERED', vippo: true,  label: '10層 HDI 1+8+1 (スタガード + VIPPO)' },
+        { layers: 10, bu: '2+N+2', stack: 'STAGGERED', vippo: true,  label: '10層 HDI 2+6+2 (スタガード + VIPPO)' },
+        { layers: 12, bu: '2+N+2', stack: 'STAGGERED', vippo: true,  label: '12層 HDI 2+8+2 (スタガード + VIPPO)' },
+        { layers: 12, bu: '3+N+3', stack: 'STAGGERED', vippo: true,  label: '12層 HDI 3+6+3 (スタガード + VIPPO)' },
+        { layers: 14, bu: '3+N+3', stack: 'STACKED',   vippo: true,  label: '14層 HDI 3+8+3 (スタックド + VIPPO)' },
+        { layers: 16, bu: 'ANY',   stack: 'STACKED',   vippo: true,  label: '16層 全層IVH (Any-Layer + VIPPO)' }
+      ];
+
+      const sigTotal = state.pins.filter(p => p.type === 'SIGNAL').length;
+      const results = [];
+      let firstFeasible = null;
+
+      for (const cand of candidates) {
+        state.layerCount = cand.layers;
+        state.buildUpType = cand.bu;
+        state.viaStackMode = cand.stack;
+        state.vippo = cand.vippo;
+        applyDefaultRolesForLayerCount(cand.layers);
+
+        const sim = solveEscapeRoutingMultiPass(4);
+        const pct = sigTotal === 0 ? 100 : Math.round((sim.escapedIds.size / sigTotal) * 100);
+        const ok = sim.escapedIds.size === sigTotal;
+
+        const item = { cand, escaped: sim.escapedIds.size, sigTotal, pct, ok, roles: { ...state.layerRoles } };
+        results.push(item);
+        if (ok && !firstFeasible) firstFeasible = item;
+      }
+
+      // 元の状態を復元
+      Object.assign(state, backup);
+
+      if (firstFeasible) {
+        banner.className = 'advice-item adv-ok';
+        banner.innerHTML = `<strong>最小配線可能構成の判定結果:</strong> 現在のBGA (${state.rows}x${state.cols}, ピッチ ${state.pitch}mm) を100%引き出すには、最低 <strong>【${firstFeasible.cand.layers}層 / ${firstFeasible.cand.bu} / ${firstFeasible.cand.stack === 'STAGGERED' ? 'スタガード' : 'スタックド'} / VIPPO:${firstFeasible.cand.vippo ? 'あり' : 'なし'}】</strong> の基板構成が必要です。`;
+      } else {
+        banner.className = 'advice-item adv-err';
+        banner.innerHTML = `<strong>警告:</strong> 16層 全層IVH構成でも全ピン脱出が困難です。最小配線幅(${state.traceWidth}mm)・クリアランス(${state.clearance}mm)またはマイクロビア径(${state.microViaDia}mm)の微細化が必要です。`;
+      }
+
+      tbody.innerHTML = '';
+      results.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        if (r.ok) tr.className = 'feasible-row';
+        tr.innerHTML = `
+          <td>${r.cand.layers}層</td>
+          <td>${r.cand.bu}</td>
+          <td>${r.cand.stack === 'STAGGERED' ? 'スタガード' : 'スタックド'}</td>
+          <td>${r.cand.vippo ? 'あり' : 'なし'}</td>
+          <td>${r.escaped}/${r.sigTotal} (${r.pct}%)</td>
+          <td style="font-weight:700;color:${r.ok ? '#34d399' : '#fbbf24'};">${r.ok ? '100%可能' : '層/幅不足'}</td>
+          <td><button class="btn-xs btn-apply-cand" data-idx="${idx}">適用して配線</button></td>
+        `;
+        tr.querySelector('.btn-apply-cand').addEventListener('click', () => {
+          state.layerCount = r.cand.layers;
+          state.buildUpType = r.cand.bu;
+          state.viaStackMode = r.cand.stack;
+          state.vippo = r.cand.vippo;
+          state.layerRoles = { ...r.roles };
+
+          document.getElementById('selLayerCount').value = String(r.cand.layers);
+          document.getElementById('selBuildUpType').value = r.cand.bu;
+          document.getElementById('selViaStackMode').value = r.cand.stack;
+          document.getElementById('chkVippo').checked = r.cand.vippo;
+
+          modal.style.display = 'none';
+          renderLayerList();
+          runAutoFanoutWithProgress();
+        });
+        tbody.appendChild(tr);
+      });
+
+      modal.style.display = 'flex';
+    }
+
+    // ==========================================
+    // 7. リアルタイム全層DRC検証エンジン
+    // ==========================================
+    function runRealTimeDRC() {
+      const errors = [];
+      const clr = state.clearance;
+      const padR = state.padDia / 2;
+
+      // 1. ビア vs パッド
+      state.vias.forEach(via => {
+        if (via.startLayerNum !== 1) return;
+        const rV = via.padDia / 2;
+        state.pins.forEach(pin => {
+          if (via.isVippo && via.pinId === pin.id) return;
+          const gap = Math.hypot(via.x - pin.x, via.y - pin.y) - (rV + padR);
+          if (gap < clr - 1e-4) {
+            errors.push({
+              x: (via.x + pin.x) / 2, y: (via.y + pin.y) / 2,
+              severity: gap <= 0 ? 'SHORT' : 'CLEARANCE',
+              msg: `${gap <= 0 ? '[ショート]' : '[間隔不足]'} ビア(L${via.startLayerNum}-L${via.endLayerNum}) と パッド[${pin.label}] (${gap.toFixed(3)}mm)`
+            });
+          }
+        });
+      });
+
+      // 2. ビア vs ビア（層スパン重複ペア）
+      for (let i = 0; i < state.vias.length; i++) {
+        for (let j = i + 1; j < state.vias.length; j++) {
+          const v1 = state.vias[i];
+          const v2 = state.vias[j];
+          if (!viaSpansOverlap(v1, v2)) continue;
+          if (v1.pinId === v2.pinId && Math.hypot(v1.x - v2.x, v1.y - v2.y) < 1e-4 && state.viaStackMode === 'STACKED') continue;
+          const gap = Math.hypot(v1.x - v2.x, v1.y - v2.y) - (v1.padDia / 2 + v2.padDia / 2);
+          if (gap < clr - 1e-4) {
+            errors.push({
+              x: (v1.x + v2.x) / 2, y: (v1.y + v2.y) / 2,
+              severity: gap <= 0 ? 'SHORT' : 'CLEARANCE',
+              msg: `${gap <= 0 ? '[ビアショート]' : '[ビア間隔不足]'} ビア(L${v1.startLayerNum}-L${v1.endLayerNum}) と ビア(L${v2.startLayerNum}-L${v2.endLayerNum}) (${gap.toFixed(3)}mm)`
+            });
+          }
+        }
+      }
+
+      // 3. 配線 vs パッド / 貫通ビア / 同一層他配線
+      for (let i = 0; i < state.traces.length; i++) {
+        const tr = state.traces[i];
+        const lNum = parseInt(tr.layer.slice(1));
+        const halfW = tr.width / 2;
+
+        for (let s = 0; s < tr.points.length - 1; s++) {
+          const p1 = tr.points[s];
+          const p2 = tr.points[s + 1];
+
+          if (lNum === 1) {
+            for (const pin of state.pins) {
+              if (pin.id === tr.pinId) continue;
+              const gap = distPointToSegment(pin.x, pin.y, p1.x, p1.y, p2.x, p2.y) - (padR + halfW);
+              if (gap < clr - 1e-4) {
+                errors.push({
+                  x: pin.x, y: pin.y,
+                  severity: gap <= 0 ? 'SHORT' : 'CLEARANCE',
+                  msg: `${gap <= 0 ? '[ショート]' : '[間隔不足]'} L1配線 と パッド[${pin.label}] (${gap.toFixed(3)}mm)`
+                });
+              }
+            }
+          }
+
+          for (const v of state.vias) {
+            if (v.pinId === tr.pinId || !viaExistsOnLayer(v, lNum)) continue;
+            const gap = distPointToSegment(v.x, v.y, p1.x, p1.y, p2.x, p2.y) - (v.padDia / 2 + halfW);
+            if (gap < clr - 1e-4) {
+              errors.push({
+                x: v.x, y: v.y,
+                severity: gap <= 0 ? 'SHORT' : 'CLEARANCE',
+                msg: `${gap <= 0 ? '[ショート]' : '[間隔不足]'} ${tr.layer}配線 と ビア(L${v.startLayerNum}-L${v.endLayerNum}) (${gap.toFixed(3)}mm)`
+              });
+            }
+          }
+
+          for (let j = i + 1; j < state.traces.length; j++) {
+            const tr2 = state.traces[j];
+            if (tr2.layer !== tr.layer || tr2.pinId === tr.pinId) continue;
+            for (let s2 = 0; s2 < tr2.points.length - 1; s2++) {
+              const q1 = tr2.points[s2];
+              const q2 = tr2.points[s2 + 1];
+              const gap = distSegmentToSegment(p1.x, p1.y, p2.x, p2.y, q1.x, q1.y, q2.x, q2.y) - (halfW + tr2.width / 2);
+              if (gap < clr - 1e-4) {
+                errors.push({
+                  x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2,
+                  severity: gap <= 0 ? 'SHORT' : 'CLEARANCE',
+                  msg: `${gap <= 0 ? '[パターンショート]' : '[配線間隔不足]'} ${tr.layer} 配線同士 (${gap.toFixed(3)}mm)`
+                });
+              }
+            }
+          }
+        }
+      }
+
+      const unique = [];
+      errors.forEach(e => {
+        if (!unique.some(u => Math.hypot(u.x - e.x, u.y - e.y) < 0.03 && u.msg === e.msg)) unique.push(e);
+      });
+      state.drcErrors = unique;
+    }
+
+    // ==========================================
+    // 8. UIレンダリング＆ステータス更新
+    // ==========================================
+    function renderLayerList() {
+      const container = document.getElementById('layerListContainer');
+      const { layers } = getStackupInfo();
+
+      if (!layers.some(l => l.id === state.activeLayer)) {
+        state.activeLayer = 'L1';
+      }
+
+      const bound = getEscapeBoundary();
+      const escCountByLayer = {};
+      state.traces.forEach(tr => {
+        if (tr.kind === 'ESCAPE') {
+          const last = tr.points[tr.points.length - 1];
+          if (Math.abs(last.x) >= bound.halfW - 1e-4 || Math.abs(last.y) >= bound.halfH - 1e-4) {
+            escCountByLayer[tr.layer] = (escCountByLayer[tr.layer] || 0) + 1;
+          }
+        }
+      });
+
+      container.innerHTML = '';
+      layers.forEach(layer => {
+        const isActive = state.activeLayer === layer.id;
+        const isVis = !!state.visibleLayers[layer.id];
+        const count = escCountByLayer[layer.id] || 0;
+
+        let zClass = 'zone-core';
+        if (layer.zone === 'BU_TOP' || layer.zone === 'BU_BOT') zClass = 'zone-bu';
+        else if (layer.zone === 'ANY') zClass = 'zone-any';
+
+        const row = document.createElement('div');
+        row.className = `layer-item ${isActive ? 'active' : ''}`;
+        row.innerHTML = `
+          <div class="layer-left" data-act="select">
+            <span class="layer-swatch" style="background:${layer.color};"></span>
+            <span class="layer-name">${layer.shortLabel}</span>
+            <span class="zone-tag ${zClass}">${layer.zoneText}</span>
+          </div>
+          <select class="role-select role-${layer.role}" data-act="role" title="層ロール設定">
+            <option value="SIG_ONLY" ${layer.role === 'SIG_ONLY' ? 'selected' : ''}>信号のみ</option>
+            <option value="SIG_PRIO" ${layer.role === 'SIG_PRIO' ? 'selected' : ''}>信号優先</option>
+            <option value="PWR_GND"  ${layer.role === 'PWR_GND'  ? 'selected' : ''}>電源/GND</option>
+          </select>
+          <span class="layer-stat" style="color:${layer.role === 'PWR_GND' ? '#f87171' : (count > 0 ? '#34d399' : '#5c6b84')};">
+            ${layer.role === 'PWR_GND' ? 'PLN' : `${count}本`}
+          </span>
+          <button class="vis-btn ${isVis ? '' : 'off'}" data-act="vis" title="表示/非表示">&#128065;</button>
+        `;
+
+        row.querySelector('[data-act="select"]').addEventListener('click', () => {
+          state.activeLayer = layer.id;
+          state.visibleLayers[layer.id] = true;
+          renderLayerList();
+          updateStatusBar();
+          draw();
+        });
+
+        row.querySelector('[data-act="role"]').addEventListener('change', (e) => {
+          e.stopPropagation();
+          state.layerRoles[layer.id] = e.target.value;
+          renderLayerList();
+          updateCalculationsAndUI();
+        });
+        row.querySelector('[data-act="role"]').addEventListener('click', e => e.stopPropagation());
+
+        row.querySelector('[data-act="vis"]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.visibleLayers[layer.id] = !state.visibleLayers[layer.id];
+          renderLayerList();
+          draw();
+        });
+
+        container.appendChild(row);
+      });
+
+      updateStatusBar();
+    }
+
+    function updateStatusBar() {
+      const { layers } = getStackupInfo();
+      const act = layers.find(l => l.id === state.activeLayer) || layers[0];
+      const roleMap = { SIG_ONLY: '信号のみ', SIG_PRIO: '信号優先', PWR_GND: '電源/GND専用' };
+      document.getElementById('statusLayerDot').style.backgroundColor = act.color;
+      document.getElementById('statusLayerName').textContent = `${act.shortLabel} [${act.zoneText} / ${roleMap[act.role]}]`;
+    }
+
+    function updateCalculationsAndUI() {
+      runRealTimeDRC();
+      const { N, bu, coreStart, coreEnd, layers } = getStackupInfo();
+
+      document.getElementById('badgeTotalBalls').textContent = `${state.pins.length} balls`;
+
+      const shortCount = state.drcErrors.filter(e => e.severity === 'SHORT').length;
+      const clrCount = state.drcErrors.filter(e => e.severity === 'CLEARANCE').length;
+
+      const shortEl = document.getElementById('metricShortCount');
+      shortEl.textContent = `${shortCount} 件`;
+      shortEl.className = `metric-val ${shortCount === 0 ? 'c-ok' : 'c-err'}`;
+
+      const clrEl = document.getElementById('metricClearanceCount');
+      clrEl.textContent = `${clrCount} 件`;
+      clrEl.className = `metric-val ${clrCount === 0 ? 'c-ok' : 'c-warn'}`;
+
+      const bound = getEscapeBoundary();
+      const sigPins = state.pins.filter(p => p.type === 'SIGNAL');
+      const escapedPinIds = new Set();
+      state.traces.forEach(tr => {
+        const last = tr.points[tr.points.length - 1];
+        if (Math.abs(last.x) >= bound.halfW - 1e-4 || Math.abs(last.y) >= bound.halfH - 1e-4) {
+          escapedPinIds.add(tr.pinId);
+        }
+      });
+
+      const escapedCount = sigPins.filter(p => escapedPinIds.has(p.id)).length;
+      const unroutedPins = sigPins.filter(p => !escapedPinIds.has(p.id));
+      const escapePct = sigPins.length === 0 ? 100 : Math.round((escapedCount / sigPins.length) * 100);
+
+      const escEl = document.getElementById('metricEscapeRate');
+      escEl.textContent = `${escapePct}%`;
+      escEl.className = `metric-val ${escapePct === 100 ? 'c-ok' : 'c-warn'}`;
+
+      // チャネル理論値
+      const padGap = Math.max(0, state.pitch - state.padDia);
+      const padLanes = padGap >= (state.traceWidth + 2 * state.clearance - 1e-6)
+        ? Math.floor((padGap - state.clearance + 1e-6) / (state.traceWidth + state.clearance)) : 0;
+
+      const coreGap = Math.max(0, state.pitch - state.coreViaDia);
+      const coreLanes = coreGap >= (state.traceWidth + 2 * state.clearance - 1e-6)
+        ? Math.floor((coreGap - state.clearance + 1e-6) / (state.traceWidth + state.clearance)) : 0;
+
+      document.getElementById('calcChannelInfo').textContent = `${padGap.toFixed(3)}mm / ${padLanes}本`;
+      document.getElementById('calcCoreChannelInfo').textContent = `コアBVH間: ${coreGap.toFixed(3)}mm (${coreLanes}本)`;
+      document.getElementById('calcBestPassInfo').textContent = `Pass ${state.bestPassIndex} / ${state.retryPasses}`;
+
+      const buLayersCount = layers.filter(l => l.zone === 'BU_TOP' || l.zone === 'BU_BOT' || l.zone === 'ANY').length;
+      const coreLayersCount = layers.filter(l => l.zone === 'CORE' || l.zone === 'TH').length;
+      document.getElementById('calcStackSpanInfo').textContent = bu === 'TH'
+        ? `貫通構造: 全${N}層`
+        : (bu === 'ANY' ? `全層IVH: ${N}層` : `BU: ${buLayersCount}層 / Core: ${coreLayersCount}層 (L${coreStart}-L${coreEnd})`);
+
+      // アドバイス
+      const advices = [];
+      if (shortCount === 0 && clrCount === 0 && escapePct === 100 && sigPins.length > 0) {
+        advices.push({
+          cls: 'adv-ok',
+          html: `<strong>配線可能判定 (OK):</strong> 現在の基板構成 (${N}層 / ${bu} / ${state.viaStackMode === 'STAGGERED' ? 'スタガード' : 'スタックド'}) で全 ${sigPins.length} 信号ピンをショート0件で100%引き出せます。`
+        });
+      } else if (unroutedPins.length > 0) {
+        advices.push({
+          cls: 'adv-warn',
+          html: `<strong>未脱出ピン残り (${unroutedPins.length}ピン):</strong> 現在の層数・ロールまたはスタガード空間が飽和しています。「最小基板構成診断」で100%配線可能な最小スペックを確認できます。`
+        });
+      }
+
+      document.getElementById('drcAdviceBox').innerHTML = advices.map(a => `<div class="advice-item ${a.cls}">${a.html}</div>`).join('');
+
+      // サマリー数値
+      const vccCount = state.pins.filter(p => p.type === 'VCC').length;
+      const gndCount = state.pins.filter(p => p.type === 'GND').length;
+      const ncCount = state.pins.filter(p => p.type === 'NC').length;
+
+      document.getElementById('summaryCompletionText').textContent = `${escapedCount} / ${sigPins.length} (${escapePct}%)`;
+      document.getElementById('summaryProgressBar').style.width = `${escapePct}%`;
+      document.getElementById('sumTotalPins').textContent = state.pins.length;
+      document.getElementById('sumSignalPins').textContent = sigPins.length;
+      document.getElementById('sumRoutedPins').textContent = escapedCount;
+      document.getElementById('sumUnroutedPins').textContent = unroutedPins.length;
+      document.getElementById('sumPwrGndPins').textContent = `${vccCount} / ${gndCount}`;
+      document.getElementById('sumNcPins').textContent = ncCount;
+
+      // 層別内訳リスト
+      const roleShort = { SIG_ONLY: '信号のみ', SIG_PRIO: '信号優先', PWR_GND: '電源/GND' };
+      document.getElementById('layerBreakdownList').innerHTML = layers.map(l => {
+        const escOnLayer = state.traces.filter(tr => {
+          if (tr.layer !== l.id || tr.kind !== 'ESCAPE') return false;
+          const last = tr.points[tr.points.length - 1];
+          return Math.abs(last.x) >= bound.halfW - 1e-4 || Math.abs(last.y) >= bound.halfH - 1e-4;
+        }).length;
+        return `
+          <div class="layer-break-row">
+            <span style="display:flex;align-items:center;gap:5px;">
+              <span class="dot" style="background:${l.color};"></span>
+              <span>${l.shortLabel} [${l.zoneText}]</span>
+            </span>
+            <span style="color:${l.role === 'PWR_GND' ? '#f87171' : '#34d399'};">
+              ${roleShort[l.role]} : ${l.role === 'PWR_GND' ? 'Plane専用' : `${escOnLayer}本`}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      // DRCバッジ＆違反リスト
+      const drcBadge = document.getElementById('drcBadgeStatus');
+      const totalIssues = state.drcErrors.length + unroutedPins.length;
+      document.getElementById('drcErrorCountBadge').textContent = totalIssues;
+
+      if (shortCount > 0) {
+        drcBadge.textContent = `SHORT: ${shortCount}`;
+        drcBadge.style.cssText = 'background:rgba(239,68,68,0.2);color:#f87171;border-color:rgba(239,68,68,0.5);';
+      } else if (unroutedPins.length > 0 || clrCount > 0) {
+        drcBadge.textContent = `未完了: ${unroutedPins.length + clrCount}`;
+        drcBadge.style.cssText = 'background:rgba(245,158,11,0.2);color:#fbbf24;border-color:rgba(245,158,11,0.5);';
+      } else {
+        drcBadge.textContent = '100% PASS';
+        drcBadge.style.cssText = 'background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.5);';
+      }
+
+      const vList = document.getElementById('drcViolationList');
+      const items = [];
+      state.drcErrors.slice(0, 20).forEach(e => {
+        items.push(`<div class="advice-item adv-err" style="margin:0;padding:4px 6px;">${e.msg}</div>`);
+      });
+      unroutedPins.slice(0, 25).forEach(p => {
+        items.push(`<div class="advice-item adv-warn" style="margin:0;padding:4px 6px;"><strong>[${p.label}]</strong> ${p.unroutedReason || 'チャネル不足'}</div>`);
+      });
+      vList.innerHTML = items.length ? items.join('') : `<span style="color:#34d399;">✓ ショート0件・違反0件・全信号ピン脱出完了</span>`;
+
+      renderLayerList();
+      draw();
+    }
+
+    // ==========================================
+    // 9. ピン配列生成＆座標変換
+    // ==========================================
+    function getRowLabel(index, skipJedec) {
+      const chars = skipJedec ? JEDEC_ALPHABET : FULL_ALPHABET;
+      const base = chars.length;
+      if (index < base) return chars[index];
+      return chars[Math.floor(index / base) - 1] + chars[index % base];
+    }
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: wx * state.view.scale + state.view.offsetX,
+        y: wy * state.view.scale + state.view.offsetY
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - state.view.offsetX) / state.view.scale,
+        y: (sy - state.view.offsetY) / state.view.scale
+      };
+    }
+
+    function rebuildPinArray(preserveTypes = false) {
+      const oldMap = new Map();
+      if (preserveTypes) state.pins.forEach(p => oldMap.set(`${p.r}_${p.c}`, p.type));
+
+      const pins = [];
+      const halfW = ((state.cols - 1) * state.pitch) / 2;
+      const halfH = ((state.rows - 1) * state.pitch) / 2;
+      const centerR = (state.rows - 1) / 2;
+      const centerC = (state.cols - 1) / 2;
+
+      for (let r = 0; r < state.rows; r++) {
+        const rowName = getRowLabel(r, state.jedecSkip);
+        for (let c = 0; c < state.cols; c++) {
+          const distEdge = Math.min(r, c, state.rows - 1 - r, state.cols - 1 - c);
+          if (state.arrayPattern === 'peripheral3' && distEdge >= 3) continue;
+          if (state.arrayPattern === 'peripheral4' && distEdge >= 4) continue;
+          if (state.arrayPattern === 'depopCenter') {
+            const cutR = Math.max(1, Math.floor(state.rows * 0.22));
+            const cutC = Math.max(1, Math.floor(state.cols * 0.22));
+            if (Math.abs(r - centerR) < cutR && Math.abs(c - centerC) < cutC) continue;
+          }
+
+          let defType = 'SIGNAL';
+          const isInnerCore = Math.abs(r - centerR) <= 1.5 && Math.abs(c - centerC) <= 1.5;
+          if (state.arrayPattern === 'full' && state.rows >= 6 && state.cols >= 6 && isInnerCore) {
+            defType = (r + c) % 2 === 0 ? 'GND' : 'VCC';
+          } else if (distEdge >= 3 && (r % 4 === 2 && c % 4 === 2)) {
+            defType = (r + c) % 4 === 0 ? 'GND' : 'VCC';
+          }
+
+          pins.push({
+            id: `P_${r}_${c}`,
+            r, c,
+            label: `${rowName}${c + 1}`,
+            x: c * state.pitch - halfW,
+            y: r * state.pitch - halfH,
+            type: oldMap.get(`${r}_${c}`) || defType,
+            routed: false,
+            unroutedReason: ''
+          });
+        }
+      }
+
+      state.pins = pins;
+      if (!preserveTypes) {
+        state.traces = [];
+        state.vias = [];
+        state.draftRoute = null;
+      }
+      updateCalculationsAndUI();
+    }
+
+    // ==========================================
+    // 10. CADキャンバス描画エンジン（マイクロビア vs コアBVH 視覚表現）
+    // ==========================================
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function fitViewToPackage() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const pkgW = Math.max(2, (state.cols + 3.5) * state.pitch);
+      const pkgH = Math.max(2, (state.rows + 3.5) * state.pitch);
+      state.view.scale = Math.max(12, Math.min(260, Math.min((rect.width * 0.84) / pkgW, (rect.height * 0.84) / pkgH)));
+      state.view.offsetX = rect.width / 2;
+      state.view.offsetY = rect.height / 2;
+      updateScaleBar();
+      draw();
+    }
+
+    function updateScaleBar() {
+      const targetPx = 60;
+      const steps = [0.1, 0.2, 0.25, 0.5, 1.0, 2.0, 2.5, 5.0];
+      let best = steps[0];
+      for (const s of steps) {
+        if (Math.abs(s * state.view.scale - targetPx) < Math.abs(best * state.view.scale - targetPx)) best = s;
+      }
+      document.getElementById('scaleBarLine').style.width = `${best * state.view.scale}px`;
+      document.getElementById('scaleBarText').textContent = `${best.toFixed(best < 1 ? 2 : 1)} mm`;
+    }
+
+    function isLayerDrawable(layerId) {
+      if (state.soloLayer) return layerId === state.activeLayer;
+      return !!state.visibleLayers[layerId];
+    }
+
+    function draw() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      const scale = state.view.scale;
+
+      ctx.fillStyle = '#06080d';
+      ctx.fillRect(0, 0, w, h);
+
+      // グリッド
+      const stepW = state.pitch / 2;
+      if (stepW * scale >= 7) {
+        const sw = screenToWorld(0, 0);
+        const ew = screenToWorld(w, h);
+        ctx.save();
+        for (let wx = Math.floor(sw.x / stepW) * stepW; wx <= ew.x; wx += stepW) {
+          const sx = worldToScreen(wx, 0).x;
+          const isMaj = Math.abs(Math.round(wx / state.pitch) * state.pitch - wx) < 1e-4;
+          ctx.strokeStyle = isMaj ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.02)';
+          ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+        }
+        for (let wy = Math.floor(sw.y / stepW) * stepW; wy <= ew.y; wy += stepW) {
+          const sy = worldToScreen(0, wy).y;
+          const isMaj = Math.abs(Math.round(wy / state.pitch) * state.pitch - wy) < 1e-4;
+          ctx.strokeStyle = isMaj ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.02)';
+          ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // パッケージシルク＆脱出境界
+      const halfW = ((state.cols - 1) * state.pitch) / 2 + state.pitch * 0.6;
+      const halfH = ((state.rows - 1) * state.pitch) / 2 + state.pitch * 0.6;
+      const tl = worldToScreen(-halfW, -halfH);
+      ctx.save();
+      ctx.fillStyle = 'rgba(17, 22, 34, 0.45)';
+      ctx.fillRect(tl.x, tl.y, halfW * 2 * scale, halfH * 2 * scale);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(tl.x, tl.y, halfW * 2 * scale, halfH * 2 * scale);
+
+      const bevel = Math.min(18, state.pitch * scale * 0.45);
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(tl.x - 4, tl.y - 4);
+      ctx.lineTo(tl.x - 4 + bevel, tl.y - 4);
+      ctx.lineTo(tl.x - 4, tl.y - 4 + bevel);
+      ctx.closePath();
+      ctx.fill();
+
+      if (state.showBoundary) {
+        const esc = getEscapeBoundary();
+        const etl = worldToScreen(-esc.halfW, -esc.halfH);
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+        ctx.setLineDash([5, 5]);
+        ctx.strokeRect(etl.x, etl.y, esc.halfW * 2 * scale, esc.halfH * 2 * scale);
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+
+      // DRCクリアランス枠
+      if (state.showClearance && isLayerDrawable('L1')) {
+        const outerR = ((state.padDia / 2) + state.clearance) * scale;
+        if (outerR >= 4) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 77, 79, 0.2)';
+          ctx.setLineDash([2, 2]);
+          state.pins.forEach(pin => {
+            const pt = worldToScreen(pin.x, pin.y);
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, outerR, 0, Math.PI * 2); ctx.stroke();
+          });
+          ctx.restore();
+        }
+      }
+
+      // 配線描画（非アクティブ層 -> アクティブ層）
+      const { layers } = getStackupInfo();
+      const ordered = [...layers.filter(l => l.id !== state.activeLayer), ...layers.filter(l => l.id === state.activeLayer)];
+      ordered.forEach(layer => {
+        if (!isLayerDrawable(layer.id)) return;
+        const isAct = layer.id === state.activeLayer;
+        ctx.save();
+        ctx.globalAlpha = isAct ? 0.96 : 0.32;
+        ctx.strokeStyle = layer.color;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        state.traces.filter(t => t.layer === layer.id).forEach(tr => {
+          if (tr.points.length < 2) return;
+          ctx.lineWidth = Math.max(1.5, tr.width * scale);
+          ctx.beginPath();
+          const p0 = worldToScreen(tr.points[0].x, tr.points[0].y);
+          ctx.moveTo(p0.x, p0.y);
+          for (let i = 1; i < tr.points.length; i++) {
+            const pt = worldToScreen(tr.points[i].x, tr.points[i].y);
+            ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+        });
+        ctx.restore();
+      });
+
+      // 手動配線プレビュー
+      if (state.draftRoute && state.draftRoute.points.length > 0) {
+        const lObj = layers.find(l => l.id === state.draftRoute.layer) || layers[0];
+        ctx.save();
+        ctx.strokeStyle = lObj.color;
+        ctx.lineWidth = Math.max(2, state.traceWidth * scale);
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        const p0 = worldToScreen(state.draftRoute.points[0].x, state.draftRoute.points[0].y);
+        ctx.moveTo(p0.x, p0.y);
+        for (let i = 1; i < state.draftRoute.points.length; i++) {
+          const pt = worldToScreen(state.draftRoute.points[i].x, state.draftRoute.points[i].y);
+          ctx.lineTo(pt.x, pt.y);
+        }
+        if (state.draftRoute.currentCursor) {
+          const cur = worldToScreen(state.draftRoute.currentCursor.x, state.draftRoute.currentCursor.y);
+          ctx.lineTo(cur.x, cur.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // BGAランド描画
+      const padR = Math.max(2.5, (state.padDia / 2) * scale);
+      const l1Vis = isLayerDrawable('L1');
+      state.pins.forEach(pin => {
+        const pt = worldToScreen(pin.x, pin.y);
+        ctx.save();
+        ctx.globalAlpha = l1Vis ? 1.0 : 0.25;
+        let fill = '#b91c1c', stroke = '#fca5a5';
+        if (pin.type === 'VCC') { fill = '#be123c'; stroke = '#fda4af'; }
+        else if (pin.type === 'GND') { fill = '#0369a1'; stroke = '#7dd3fc'; }
+        else if (pin.type === 'NC') { fill = '#374151'; stroke = '#9ca3af'; }
+
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, padR, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.lineWidth = (state.hoveredPinId === pin.id || state.selectedPinId === pin.id) ? 2.4 : 1.1;
+        ctx.strokeStyle = (state.hoveredPinId === pin.id || state.selectedPinId === pin.id) ? '#fff' : stroke;
+        ctx.stroke();
+
+        // 未脱出警告破線リング
+        if (pin.type === 'SIGNAL' && !pin.routed && state.traces.length > 0) {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, padR + 2.5, 0, Math.PI * 2);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([2, 2]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        if (padR >= 10) {
+          ctx.fillStyle = '#fff';
+          ctx.font = `600 ${Math.min(10, Math.floor(padR * 0.7))}px monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pin.type === 'SIGNAL' ? pin.label : pin.type, pt.x, pt.y);
+        }
+        ctx.restore();
+      });
+
+      // ビア描画（コアBVH/貫通ビアを下、マイクロビアを上に描画）
+      const activeLayerNum = parseInt(state.activeLayer.slice(1));
+      const sortedVias = [...state.vias].sort((a, b) => b.padDia - a.padDia);
+      sortedVias.forEach(v => {
+        const relatesToActive = viaExistsOnLayer(v, activeLayerNum);
+        if (!state.showAllVias && !relatesToActive) return;
+
+        const pt = worldToScreen(v.x, v.y);
+        const rPad = Math.max(2.2, (v.padDia / 2) * scale);
+        const rDrill = Math.max(1.0, (v.drillDia / 2) * scale);
+
+        ctx.save();
+        ctx.globalAlpha = relatesToActive ? 0.96 : 0.35;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, rPad, 0, Math.PI * 2);
+
+        // ビア種別カラーリング:
+        // MICRO (ビルドアップμVia): シアン (#06b6d4)
+        // CORE_BVH (コア埋込ビア): パープル/マゼンタ (#c084fc)
+        // TH (貫通スルーホール): アンバー (#f59e0b)
+        if (v.viaKind === 'MICRO') ctx.fillStyle = '#06b6d4';
+        else if (v.viaKind === 'CORE_BVH') ctx.fillStyle = '#c084fc';
+        else ctx.fillStyle = '#f59e0b';
+
+        ctx.fill();
+        ctx.lineWidth = state.hoveredVia === v ? 2.0 : 0.9;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, rDrill, 0, Math.PI * 2);
+        ctx.fillStyle = '#06080d';
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // JEDEC座標ラベル
+      const pitchPx = state.pitch * scale;
+      if (pitchPx >= 12) {
+        const hW = ((state.cols - 1) * state.pitch) / 2;
+        const hH = ((state.rows - 1) * state.pitch) / 2;
+        const margin = state.pitch * 1.15;
+        ctx.save();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `600 ${Math.min(11, Math.floor(pitchPx * 0.35))}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let c = 0; c < state.cols; c++) {
+          const wx = c * state.pitch - hW;
+          ctx.fillText(String(c + 1), worldToScreen(wx, -hH - margin).x, worldToScreen(wx, -hH - margin).y);
+          ctx.fillText(String(c + 1), worldToScreen(wx, hH + margin).x, worldToScreen(wx, hH + margin).y);
+        }
+        for (let r = 0; r < state.rows; r++) {
+          const wy = r * state.pitch - hH;
+          const lbl = getRowLabel(r, state.jedecSkip);
+          ctx.fillText(lbl, worldToScreen(-hW - margin, wy).x, worldToScreen(-hW - margin, wy).y);
+          ctx.fillText(lbl, worldToScreen(hW + margin, wy).x, worldToScreen(hW + margin, wy).y);
+        }
+        ctx.restore();
+      }
+
+      // DRC違反マーカー
+      if (state.drcErrors.length > 0) {
+        ctx.save();
+        state.drcErrors.forEach(err => {
+          const pt = worldToScreen(err.x, err.y);
+          const r = Math.max(8, state.clearance * scale * 1.5);
+          ctx.strokeStyle = err.severity === 'SHORT' ? '#ff2a2a' : '#f59e0b';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2); ctx.stroke();
+        });
+        ctx.restore();
+      }
+    }
+
+    // ==========================================
+    // 11. マウス・タッチ操作＆手動配線＆ツールチップ
+    // ==========================================
+    function findPinAtWorld(wx, wy) {
+      const hitR = Math.max(state.padDia * 0.65, state.pitch * 0.36);
+      let best = null, minD = hitR;
+      state.pins.forEach(p => {
+        const d = Math.hypot(p.x - wx, p.y - wy);
+        if (d <= minD) { minD = d; best = p; }
+      });
+      return best;
+    }
+
+    function findViaAtWorld(wx, wy) {
+      let best = null, minD = Infinity;
+      state.vias.forEach(v => {
+        const d = Math.hypot(v.x - wx, v.y - wy);
+        if (d <= Math.max(v.padDia * 0.7, 0.08) && d < minD) {
+          minD = d;
+          best = v;
+        }
+      });
+      return best;
+    }
+
+    function snapTo45Degrees(startPt, targetPt) {
+      const dx = targetPt.x - startPt.x;
+      const dy = targetPt.y - startPt.y;
+      if (Math.hypot(dx, dy) < 1e-4) return { x: startPt.x, y: startPt.y };
+      const step = Math.PI / 4;
+      const ang = Math.round(Math.atan2(dy, dx) / step) * step;
+      const proj = Math.abs(dx * Math.cos(ang) + dy * Math.sin(ang));
+      return { x: startPt.x + proj * Math.cos(ang), y: startPt.y + proj * Math.sin(ang) };
+    }
+
+    function commitDraftRoute(finishWithVia = false) {
+      if (!state.draftRoute) return;
+      const dr = state.draftRoute;
+      if (dr.points.length >= 2) {
+        state.traces.push({
+          id: `TR_MAN_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          pinId: dr.pinId,
+          layer: dr.layer,
+          points: [...dr.points],
+          width: state.traceWidth,
+          kind: 'ESCAPE'
+        });
+      }
+
+      if (finishWithVia) {
+        const lastPt = dr.points[dr.points.length - 1];
+        const sigLayers = getRoutableSignalLayers();
+        if (sigLayers.length === 0) {
+          state.draftRoute = null;
+          return;
+        }
+        const curIdx = sigLayers.findIndex(l => l.id === dr.layer);
+        const nextLayer = sigLayers[(curIdx + 1) % sigLayers.length];
+        const fromN = parseInt(dr.layer.slice(1));
+        const toN = nextLayer.layerNum;
+        const isMicro = state.buildUpType !== 'TH' && Math.abs(toN - fromN) === 1;
+        const dia = isMicro ? state.microViaDia : state.coreViaDia;
+
+        state.vias.push({
+          id: `VIA_MAN_${Date.now()}`,
+          pinId: dr.pinId,
+          x: lastPt.x, y: lastPt.y,
+          padDia: dia,
+          drillDia: Number((dia * 0.45).toFixed(3)),
+          viaKind: isMicro ? 'MICRO' : (state.buildUpType === 'TH' ? 'TH' : 'CORE_BVH'),
+          startLayerNum: Math.min(fromN, toN),
+          endLayerNum: Math.max(fromN, toN),
+          isVippo: false,
+          netType: 'SIGNAL'
+        });
+
+        state.activeLayer = nextLayer.id;
+        state.visibleLayers[nextLayer.id] = true;
+        renderLayerList();
+
+        state.draftRoute = {
+          pinId: dr.pinId,
+          layer: nextLayer.id,
+          points: [{ x: lastPt.x, y: lastPt.y }],
+          currentCursor: { x: lastPt.x, y: lastPt.y }
+        };
+        showToast(`ビアを配置し ${nextLayer.shortLabel} へ切り替えました`, 'info');
+      } else {
+        state.draftRoute = null;
+      }
+      updateCalculationsAndUI();
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const wPt = screenToWorld(sx, sy);
+
+      if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
+        state.view.isPanning = true;
+        state.view.panStartX = sx - state.view.offsetX;
+        state.view.panStartY = sy - state.view.offsetY;
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+      if (e.button === 2) {
+        if (state.tool === 'route' && state.draftRoute) commitDraftRoute(true);
+        else {
+          state.view.isPanning = true;
+          state.view.panStartX = sx - state.view.offsetX;
+          state.view.panStartY = sy - state.view.offsetY;
+          canvas.style.cursor = 'grabbing';
+        }
+        return;
+      }
+      if (e.button !== 0) return;
+
+      const hitPin = findPinAtWorld(wPt.x, wPt.y);
+
+      if (state.tool === 'pinType') {
+        if (hitPin) {
+          hitPin.type = state.assignAttr;
+          updateCalculationsAndUI();
+        } else {
+          state.view.isPanning = true;
+          state.view.panStartX = sx - state.view.offsetX;
+          state.view.panStartY = sy - state.view.offsetY;
+        }
+        return;
+      }
+
+      if (state.tool === 'route') {
+        if (!state.draftRoute) {
+          if (hitPin) {
+            state.selectedPinId = hitPin.id;
+            state.draftRoute = {
+              pinId: hitPin.id,
+              layer: state.activeLayer,
+              points: [{ x: hitPin.x, y: hitPin.y }],
+              currentCursor: { x: hitPin.x, y: hitPin.y }
+            };
+            draw();
+          } else {
+            showToast('配線を開始するBGAピンをクリックしてください', 'warn');
+          }
+        } else {
+          const lastPt = state.draftRoute.points[state.draftRoute.points.length - 1];
+          const snapped = snapTo45Degrees(lastPt, wPt);
+          state.draftRoute.points.push(snapped);
+          const bound = getEscapeBoundary();
+          if (Math.abs(snapped.x) >= bound.halfW || Math.abs(snapped.y) >= bound.halfH) {
+            commitDraftRoute(false);
+            showToast('パッケージ外周への脱出配線を確定しました', 'success');
+          } else {
+            draw();
+          }
+        }
+        return;
+      }
+
+      if (hitPin) {
+        state.selectedPinId = hitPin.id;
+        draw();
+      } else {
+        state.selectedPinId = null;
+        state.view.isPanning = true;
+        state.view.panStartX = sx - state.view.offsetX;
+        state.view.panStartY = sy - state.view.offsetY;
+        canvas.style.cursor = 'grabbing';
+        draw();
+      }
+    });
+
+    canvas.addEventListener('dblclick', () => {
+      if (state.tool === 'route' && state.draftRoute) commitDraftRoute(true);
+    });
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      if (state.view.isPanning) {
+        state.view.offsetX = sx - state.view.panStartX;
+        state.view.offsetY = sy - state.view.panStartY;
+        draw();
+        return;
+      }
+
+      const wPt = screenToWorld(sx, sy);
+      document.getElementById('statusCoord').textContent = `X: ${wPt.x.toFixed(2)} mm, Y: ${wPt.y.toFixed(2)} mm`;
+
+      const hitPin = findPinAtWorld(wPt.x, wPt.y);
+      const hitVia = findViaAtWorld(wPt.x, wPt.y);
+      const prevPin = state.hoveredPinId;
+      const prevVia = state.hoveredVia;
+      state.hoveredPinId = hitPin ? hitPin.id : null;
+      state.hoveredVia = hitVia;
+
+      document.getElementById('statusHoverPin').textContent = hitPin ? `Pin: ${hitPin.label} [${hitPin.type}]` : 'Pin: --';
+
+      // ビア詳細ツールチップ表示
+      const tip = document.getElementById('viaTooltip');
+      if (hitVia) {
+        const kindLabel = hitVia.viaKind === 'MICRO' ? 'マイクロビア (μVia)'
+          : (hitVia.viaKind === 'CORE_BVH' ? 'コア埋込ビア (Core BVH)' : '貫通ビア (TH)');
+        const pinObj = state.pins.find(p => p.id === hitVia.pinId);
+        tip.style.display = 'block';
+        tip.style.left = `${Math.min(rect.width - 240, sx + 14)}px`;
+        tip.style.top = `${Math.min(rect.height - 90, sy + 14)}px`;
+        tip.innerHTML = `
+          <div style="color:#67e8f9;font-weight:700;">${kindLabel}</div>
+          <div>接続ピン: ${pinObj ? `${pinObj.label} (${pinObj.type})` : hitVia.pinId}</div>
+          <div>層スパン: <strong>L${hitVia.startLayerNum} ～ L${hitVia.endLayerNum}</strong></div>
+          <div>ランド径: ${hitVia.padDia.toFixed(2)}mm / 穴径: ${hitVia.drillDia.toFixed(2)}mm</div>
+        `;
+      } else {
+        tip.style.display = 'none';
+      }
+
+      if (state.draftRoute) {
+        const lastPt = state.draftRoute.points[state.draftRoute.points.length - 1];
+        state.draftRoute.currentCursor = snapTo45Degrees(lastPt, wPt);
+        draw();
+      } else if (prevPin !== state.hoveredPinId || prevVia !== state.hoveredVia) {
+        draw();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (state.view.isPanning) {
+        state.view.isPanning = false;
+        canvas.style.cursor = 'crosshair';
+      }
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const before = screenToWorld(sx, sy);
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      state.view.scale = Math.max(10, Math.min(450, state.view.scale * factor));
+      state.view.offsetX = sx - before.x * state.view.scale;
+      state.view.offsetY = sy - before.y * state.view.scale;
+      updateScaleBar();
+      draw();
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.draftRoute) {
+        commitDraftRoute(false);
+        showToast('手動配線を終了しました', 'info');
+      }
+    });
+
+    // ==========================================
+    // 12. イベントバインディング & エクスポート
+    // ==========================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const borderMap = { info: '#3b82f6', success: '#10b981', warn: '#f59e0b', error: '#ef4444' };
+      el.className = 'toast';
+      el.style.borderColor = borderMap[type] || '#354463';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3200);
+    }
+
+    function bindEvents() {
+      ['inpRows', 'inpCols', 'selArrayPattern', 'chkJedecSkip'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          state.rows = Math.max(2, Math.min(36, parseInt(document.getElementById('inpRows').value) || 8));
+          state.cols = Math.max(2, Math.min(36, parseInt(document.getElementById('inpCols').value) || 8));
+          state.arrayPattern = document.getElementById('selArrayPattern').value;
+          state.jedecSkip = document.getElementById('chkJedecSkip').checked;
+          rebuildPinArray(false);
+          fitViewToPackage();
+        });
+      });
+
+      document.getElementById('selBuildUpType').addEventListener('change', (e) => {
+        state.buildUpType = e.target.value;
+        const minL = state.buildUpType === '1+N+1' ? 4
+          : state.buildUpType === '2+N+2' ? 6
+          : state.buildUpType === '3+N+3' ? 8 : 2;
+        if (state.layerCount < minL) {
+          state.layerCount = minL;
+          document.getElementById('selLayerCount').value = String(minL);
+          applyDefaultRolesForLayerCount(minL);
+        }
+        renderLayerList();
+        updateCalculationsAndUI();
+      });
+
+      document.getElementById('selViaStackMode').addEventListener('change', (e) => {
+        state.viaStackMode = e.target.value;
+        updateCalculationsAndUI();
+      });
+
+      const numMap = {
+        inpPitch: 'pitch',
+        inpPadDia: 'padDia',
+        inpTraceWidth: 'traceWidth',
+        inpClearance: 'clearance',
+        inpCoreViaDia: 'coreViaDia',
+        inpMicroViaDia: 'microViaDia'
+      };
+      Object.entries(numMap).forEach(([id, key]) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          if (!isNaN(val) && val > 0) {
+            state[key] = val;
+            if (key === 'pitch') rebuildPinArray(true);
+            else updateCalculationsAndUI();
+          }
+        });
+      });
+
+      document.getElementById('chkVippo').addEventListener('change', e => {
+        state.vippo = e.target.checked;
+        updateCalculationsAndUI();
+      });
+
+      document.getElementById('selLayerCount').addEventListener('change', e => {
+        const prevN = state.layerCount;
+        const newN = parseInt(e.target.value);
+        state.layerCount = newN;
+        if (newN > prevN) {
+          applyDefaultRolesForLayerCount(newN);
+        }
+        renderLayerList();
+        updateCalculationsAndUI();
+      });
+
+      document.getElementById('btnShowAllLayers').addEventListener('click', () => {
+        MASTER_LAYERS.forEach(l => { state.visibleLayers[l.id] = true; });
+        state.soloLayer = false;
+        document.getElementById('chkSoloLayer').checked = false;
+        renderLayerList(); draw();
+      });
+
+      document.getElementById('btnShowSigLayers').addEventListener('click', () => {
+        const { layers } = getStackupInfo();
+        layers.forEach(l => { state.visibleLayers[l.id] = l.role !== 'PWR_GND'; });
+        state.soloLayer = false;
+        document.getElementById('chkSoloLayer').checked = false;
+        renderLayerList(); draw();
+      });
+
+      document.getElementById('btnShowBuildupLayers').addEventListener('click', () => {
+        const { layers } = getStackupInfo();
+        layers.forEach(l => { state.visibleLayers[l.id] = (l.zone === 'BU_TOP' || l.zone === 'BU_BOT' || l.zone === 'ANY'); });
+        state.soloLayer = false;
+        document.getElementById('chkSoloLayer').checked = false;
+        renderLayerList(); draw();
+      });
+
+      document.getElementById('btnShowCoreLayers').addEventListener('click', () => {
+        const { layers } = getStackupInfo();
+        layers.forEach(l => { state.visibleLayers[l.id] = (l.zone === 'CORE' || l.zone === 'TH'); });
+        state.soloLayer = false;
+        document.getElementById('chkSoloLayer').checked = false;
+        renderLayerList(); draw();
+      });
+
+      document.getElementById('chkSoloLayer').addEventListener('change', e => { state.soloLayer = e.target.checked; draw(); });
+      document.getElementById('chkShowClearance').addEventListener('change', e => { state.showClearance = e.target.checked; draw(); });
+      document.getElementById('chkShowBoundary').addEventListener('change', e => { state.showBoundary = e.target.checked; draw(); });
+      document.getElementById('chkShowAllVias').addEventListener('change', e => { state.showAllVias = e.target.checked; draw(); });
+
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.draftRoute) commitDraftRoute(false);
+          document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.tool = btn.dataset.tool;
+          document.getElementById('subToolPinAttr').style.display = state.tool === 'pinType' ? 'flex' : 'none';
+          document.getElementById('subToolRouteHelp').style.display = state.tool === 'route' ? 'flex' : 'none';
+        });
+      });
+
+      document.querySelectorAll('.attr-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.attr-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.assignAttr = btn.dataset.attr;
+        });
+      });
+
+      document.getElementById('btnZoomIn').addEventListener('click', () => { state.view.scale = Math.min(450, state.view.scale * 1.25); updateScaleBar(); draw(); });
+      document.getElementById('btnZoomOut').addEventListener('click', () => { state.view.scale = Math.max(10, state.view.scale / 1.25); updateScaleBar(); draw(); });
+      document.getElementById('btnResetView').addEventListener('click', fitViewToPackage);
+
+      document.getElementById('btnAutoFanout').addEventListener('click', runAutoFanoutWithProgress);
+      document.getElementById('btnFeasibilityScan').addEventListener('click', runSubstrateFeasibilityScan);
+      document.getElementById('btnCloseModal').addEventListener('click', () => {
+        document.getElementById('feasibilityModal').style.display = 'none';
+      });
+
+      document.getElementById('btnClearRoutes').addEventListener('click', () => {
+        state.traces = [];
+        state.vias = [];
+        state.draftRoute = null;
+        state.pins.forEach(p => { p.routed = false; p.unroutedReason = ''; });
+        updateCalculationsAndUI();
+        showToast('配線およびビアをクリアしました', 'info');
+      });
+
+      document.getElementById('btnLoadPreset').addEventListener('click', () => {
+        applyPreset(document.getElementById('presetSelect').value);
+      });
+
+      document.getElementById('btnExportJSON').addEventListener('click', exportJSON);
+      document.getElementById('inputImportJSON').addEventListener('change', importJSON);
+      document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
+      document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
+      document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      Object.assign(state, {
+        rows: p.rows, cols: p.cols, arrayPattern: p.arrayPattern, jedecSkip: p.jedecSkip,
+        buildUpType: p.buildUpType, viaStackMode: p.viaStackMode, layerCount: p.layerCount,
+        pitch: p.pitch, padDia: p.padDia, traceWidth: p.traceWidth, clearance: p.clearance,
+        coreViaDia: p.coreViaDia, microViaDia: p.microViaDia, vippo: p.vippo
+      });
+      applyDefaultRolesForLayerCount(p.layerCount);
+      if (p.roles) Object.assign(state.layerRoles, p.roles);
+
+      document.getElementById('inpRows').value = p.rows;
+      document.getElementById('inpCols').value = p.cols;
+      document.getElementById('selArrayPattern').value = p.arrayPattern;
+      document.getElementById('chkJedecSkip').checked = p.jedecSkip;
+      document.getElementById('selBuildUpType').value = p.buildUpType;
+      document.getElementById('selViaStackMode').value = p.viaStackMode;
+      document.getElementById('selLayerCount').value = String(p.layerCount);
+      document.getElementById('inpPitch').value = p.pitch;
+      document.getElementById('inpPadDia').value = p.padDia;
+      document.getElementById('inpTraceWidth').value = p.traceWidth;
+      document.getElementById('inpClearance').value = p.clearance;
+      document.getElementById('inpCoreViaDia').value = p.coreViaDia;
+      document.getElementById('inpMicroViaDia').value = p.microViaDia;
+      document.getElementById('chkVippo').checked = p.vippo;
+
+      rebuildPinArray(false);
+      fitViewToPackage();
+      runAutoFanoutWithProgress();
+    }
+
+    function exportJSON() {
+      const data = {
+        app: 'BGA Fanout & HDI Feasibility Studio',
+        parameters: {
+          rows: state.rows, cols: state.cols, arrayPattern: state.arrayPattern, jedecSkip: state.jedecSkip,
+          buildUpType: state.buildUpType, viaStackMode: state.viaStackMode, layerCount: state.layerCount,
+          pitch: state.pitch, padDia: state.padDia, traceWidth: state.traceWidth, clearance: state.clearance,
+          coreViaDia: state.coreViaDia, microViaDia: state.microViaDia, vippo: state.vippo,
+          layerRoles: state.layerRoles
+        },
+        pins: state.pins, traces: state.traces, vias: state.vias
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bga_hdi_${state.rows}x${state.cols}_${state.layerCount}L.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON設計データを保存しました', 'success');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const d = JSON.parse(ev.target.result);
+          Object.assign(state, d.parameters);
+          state.pins = d.pins || [];
+          state.traces = d.traces || [];
+          state.vias = d.vias || [];
+          document.getElementById('inpRows').value = state.rows;
+          document.getElementById('inpCols').value = state.cols;
+          document.getElementById('selArrayPattern').value = state.arrayPattern;
+          document.getElementById('chkJedecSkip').checked = state.jedecSkip;
+          document.getElementById('selBuildUpType').value = state.buildUpType;
+          document.getElementById('selViaStackMode').value = state.viaStackMode;
+          document.getElementById('selLayerCount').value = String(state.layerCount);
+          document.getElementById('inpPitch').value = state.pitch;
+          document.getElementById('inpPadDia').value = state.padDia;
+          document.getElementById('inpTraceWidth').value = state.traceWidth;
+          document.getElementById('inpClearance').value = state.clearance;
+          document.getElementById('inpCoreViaDia').value = state.coreViaDia;
+          document.getElementById('inpMicroViaDia').value = state.microViaDia;
+          document.getElementById('chkVippo').checked = state.vippo;
+          renderLayerList();
+          updateCalculationsAndUI();
+          fitViewToPackage();
+          showToast('JSON設計データを復元しました', 'success');
+        } catch (err) {
+          showToast(`読込エラー: ${err.message}`, 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function exportPNG() {
+      const a = document.createElement('a');
+      a.download = `bga_hdi_${state.rows}x${state.cols}_${state.layerCount}L.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      showToast('PNG画像を保存しました', 'success');
+    }
+
+    function exportSVG() {
+      const bound = getEscapeBoundary();
+      const padM = state.pitch * 2.5;
+      const minX = -(bound.halfW + padM), minY = -(bound.halfH + padM);
+      const w = (bound.halfW + padM) * 2, h = (bound.halfH + padM) * 2;
+      const { layers } = getStackupInfo();
+      const colMap = {}; layers.forEach(l => colMap[l.id] = l.color);
+
+      const parts = [
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX.toFixed(3)} ${minY.toFixed(3)} ${w.toFixed(3)} ${h.toFixed(3)}" style="background:#06080d">`,
+        `<rect x="${minX.toFixed(3)}" y="${minY.toFixed(3)}" width="${w.toFixed(3)}" height="${h.toFixed(3)}" fill="#06080d"/>`
+      ];
+      state.traces.forEach(tr => {
+        if (!isLayerDrawable(tr.layer)) return;
+        const pts = tr.points.map(p => `${p.x.toFixed(4)},${p.y.toFixed(4)}`).join(' ');
+        parts.push(`<polyline points="${pts}" fill="none" stroke="${colMap[tr.layer] || '#fff'}" stroke-width="${tr.width}" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>`);
+      });
+      state.pins.forEach(p => {
+        const fill = p.type === 'VCC' ? '#be123c' : p.type === 'GND' ? '#0369a1' : p.type === 'NC' ? '#374151' : '#b91c1c';
+        parts.push(`<circle cx="${p.x.toFixed(4)}" cy="${p.y.toFixed(4)}" r="${(state.padDia/2).toFixed(4)}" fill="${fill}" stroke="#fca5a5" stroke-width="0.02"/>`);
+      });
+      state.vias.forEach(v => {
+        const fill = v.viaKind === 'MICRO' ? '#06b6d4' : (v.viaKind === 'CORE_BVH' ? '#c084fc' : '#f59e0b');
+        parts.push(`<circle cx="${v.x.toFixed(4)}" cy="${v.y.toFixed(4)}" r="${(v.padDia/2).toFixed(4)}" fill="${fill}" stroke="#fff" stroke-width="0.015"/>`);
+        parts.push(`<circle cx="${v.x.toFixed(4)}" cy="${v.y.toFixed(4)}" r="${(v.drillDia/2).toFixed(4)}" fill="#06080d"/>`);
+      });
+      parts.push(`</svg>`);
+
+      const blob = new Blob([parts.join('\n')], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bga_hdi_${state.rows}x${state.cols}_${state.layerCount}L.svg`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ベクターSVG画像を保存しました', 'success');
+    }
+
+    function exportCSV() {
+      const { layers } = getStackupInfo();
+      const rows = [
+        ['Layer', 'Zone', 'Role', 'Escaped_Traces'],
+        ...layers.map(l => {
+          const cnt = state.traces.filter(t => t.layer === l.id && t.kind === 'ESCAPE').length;
+          return [l.shortLabel, l.zoneText, l.role, cnt];
+        })
+      ];
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bga_stackup_report_${state.rows}x${state.cols}_${state.layerCount}L.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('層構成＆引き出しCSVレポートを保存しました', 'success');
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = () => {
+      bindEvents();
+      renderLayerList();
+      rebuildPinArray(false);
+      resizeCanvas();
+      fitViewToPackage();
+      runAutoFanoutWithProgress();
+    };
+  </script>
+</body>
+</html>
